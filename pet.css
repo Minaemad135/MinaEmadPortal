@@ -1,0 +1,93 @@
+/* Bottom-right pixel buddy */
+.pet {
+  --cell: 128px;
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: var(--cell);
+  height: var(--cell);
+  z-index: 30;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+  transition: filter 0.2s ease;
+  transform: scaleX(-1);
+}
+
+.pet:hover {
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45))
+    drop-shadow(0 0 2px rgba(255, 255, 255, 0.35));
+}
+
+.pet:focus-visible {
+  outline: 2px solid var(--accent, #38bdf8);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+
+.pet:active {
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
+}
+
+.pet-sprite {
+  width: 100%;
+  height: 100%;
+  background-image: url("images/pet/sheet_1_reactions.png");
+  background-repeat: no-repeat;
+  background-size: calc(var(--cell) * 8) calc(var(--cell) * 4);
+  background-position: 0 0;
+  image-rendering: pixelated;
+  transform: scaleX(1);
+  transition: transform 0.12s ease;
+}
+
+.pet[data-sheet="actions"] .pet-sprite {
+  background-image: url("images/pet/sheet_2_actions.png");
+  background-size: calc(var(--cell) * 8) var(--cell);
+}
+
+.pet[data-face="left"] .pet-sprite {
+  transform: scaleX(-1);
+}
+
+@keyframes pet-poke {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-6px) scale(1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pet.is-poked {
+  animation: pet-poke 0.32s ease;
+}
+
+@media (max-width: 640px) {
+  .pet {
+    --cell: 96px;
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet.is-poked {
+    animation: none;
+  }
+  .pet-sprite {
+    transition: none;
+  }
+}
+
+@media print {
+  .pet {
+    display: none;
+  }
+}
