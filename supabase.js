@@ -153,32 +153,70 @@
 
   function get(table, params) {
     if (!ready()) return Promise.reject(new Error("Supabase not configured"));
-    var url = rest(table);
+    var base = rest(table);
+    var qs = [];
     if (params) {
-      var q = Object.keys(params)
-        .map(function (k) {
-          return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]);
-        })
-        .join("&");
-      if (q) url += "?" + q;
-    }
-    return fetch(url, {
-      method: "GET",
-      headers: headers(),
-      mode: "cors",
-    }).then(function (res) {
-      return res.text().then(function (t) {
-        if (!res.ok) throw fail("GET", table, res.status, t);
-        if (!t) return [];
-        try {
-          return JSON.parse(t);
-        } catch (e) {
-          throw new Error(
-            "GET " + table + " returned invalid JSON (status " + res.status + ")",
-          );
-        }
+      Object.keys(params).forEach(function (k) {
+        qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
       });
-    });
+    }
+    var paginate = !params || params.limit == null;
+    var CHUNK = 1000;
+    var MAX_PAGES = 100;
+    var all = [];
+
+    function buildUrl(offset) {
+      var parts = qs.slice();
+      if (paginate) {
+        parts.push("limit=" + CHUNK);
+        parts.push("offset=" + offset);
+      }
+      return base + (parts.length ? "?" + parts.join("&") : "");
+    }
+
+    function page(offset, pageNo) {
+      return fetch(buildUrl(offset), {
+        method: "GET",
+        headers: headers(),
+        mode: "cors",
+      }).then(function (res) {
+        return res.text().then(function (t) {
+          if (!res.ok) throw fail("GET", table, res.status, t);
+          var rows = [];
+          if (t) {
+            try {
+              rows = JSON.parse(t);
+            } catch (e) {
+              throw new Error(
+                "GET " + table + " returned invalid JSON (status " + res.status + ")",
+              );
+            }
+          }
+          if (!paginate) return rows;
+          if (!Array.isArray(rows)) {
+            if (!all.length) {
+              throw new Error("GET " + table + " returned a non-array response");
+            }
+            return all;
+          }
+          if (rows.length < CHUNK) return all.concat(rows);
+          if (pageNo >= MAX_PAGES) {
+            console.warn(
+              "[MinaSupabase] " +
+                table +
+                ": stopped reading at " +
+                MAX_PAGES * CHUNK +
+                " rows",
+            );
+            return all.concat(rows);
+          }
+          all = all.concat(rows);
+          return page(offset + rows.length, pageNo + 1);
+        });
+      });
+    }
+
+    return page(0, 1);
   }
 
   function post(table, rows, opts) {

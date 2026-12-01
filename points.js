@@ -42,6 +42,8 @@
   let scores = loadScores();
   let selectedGroupId = "";
   let analysisGroupId = "all";
+  let pendingSaves = {};
+  let saveTimer = null;
 
   const uid = () =>
     Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -297,11 +299,10 @@
     );
   }
 
-  function persistScores(groupId, studentId) {
-    if (!supabaseReady()) return Promise.resolve(true);
+  function scoreRow(groupId, studentId) {
     const entry = scoreEntry(loadScoreMeta(), groupId, studentId) || {};
     const group = scores[groupId] || {};
-    const row = {
+    return {
       id: studentId,
       class_id: groupId,
       student_name: studentName(groupId, studentId),
@@ -309,12 +310,41 @@
       set_by: entry.by || currentUsername(),
       updated_at: entry.at || new Date().toISOString(),
     };
-    return window.MinaSupabase.upsert("points", [row]).then(
+  }
+
+  function schedulePersist(groupId, studentId) {
+    pendingSaves[groupId + "\u0000" + studentId] = {
+      groupId: groupId,
+      studentId: studentId,
+    };
+    if (saveTimer != null) return;
+    saveTimer = window.setTimeout(flushSaves, 400);
+  }
+
+  function flushSaves() {
+    if (saveTimer != null) {
+      window.clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    const keys = Object.keys(pendingSaves);
+    if (!keys.length) return Promise.resolve(true);
+    const items = keys.map(function (key) {
+      return pendingSaves[key];
+    });
+    pendingSaves = {};
+    if (!supabaseReady()) return Promise.resolve(true);
+    const rows = items.map(function (item) {
+      return scoreRow(item.groupId, item.studentId);
+    });
+    return window.MinaSupabase.upsert("points", rows).then(
       function () {
         return true;
       },
       function (err) {
         console.error("[points] could not save scores to Supabase", err);
+        showStatus(
+          "Saved in this browser only — the database could not be reached.",
+        );
         return false;
       },
     );
@@ -936,7 +966,6 @@
       renderGroupSelect();
       renderAnalysisGroupSelect();
       render();
-      renderAnalysis();
 
       if (message) showStatus(message);
     });
@@ -992,16 +1021,11 @@
 
     updateRow(row, next, student);
     renderStats(group.students);
-    renderAnalysis();
+    if (tabPanels.analysis && !tabPanels.analysis.hidden) renderAnalysis();
     showStatus(
       `${student.name} now has ${next} point${next === 1 ? "" : "s"}.`,
     );
-    persistScores(selectedGroupId, student.id).then(function (ok) {
-      if (!ok)
-        showStatus(
-          "Saved in this browser only — the database could not be reached.",
-        );
-    });
+    schedulePersist(selectedGroupId, student.id);
   });
 
   window.addEventListener("storage", (event) => {
@@ -1012,6 +1036,11 @@
     ) {
       bootstrap();
     }
+  });
+
+  window.addEventListener("pagehide", flushSaves);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) flushSaves();
   });
 
   const readyList = [];
