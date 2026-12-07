@@ -1,12 +1,16 @@
-import { useEffect, useState } from "react";
-import { DARK_THEME, LIGHT_THEME, get, isDark, save, subscribe } from "../lib/theme.js";
+import useStore from "../hooks/useStore.js";
+import {
+  DARK_THEME,
+  LIGHT_THEME,
+  get,
+  isDark,
+  save,
+  themeStore,
+} from "../lib/theme.js";
 import { log } from "../lib/audit.js";
 
 export default function ThemeToggle() {
-  const [settings, setSettings] = useState(get);
-
-  useEffect(() => subscribe(() => setSettings(get())), []);
-
+  const settings = useStore(themeStore);
   const dark = isDark();
 
   function toggle() {

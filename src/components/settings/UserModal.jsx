@@ -10,6 +10,7 @@ import {
 } from "../../lib/auth.js";
 import { validatePhoneNumber } from "../../lib/adminGuards.js";
 import { log } from "../../lib/audit.js";
+import useFocusTrap from "../../hooks/useFocusTrap.js";
 
 export default function UserModal({ flash, onClose }) {
   const state = getState();
@@ -21,6 +22,8 @@ export default function UserModal({ flash, onClose }) {
   const [roleId, setRoleId] = useState(state.roles[0]?.id || "");
   const [error, setError] = useState("");
   const firstRef = useRef(null);
+  const cardRef = useRef(null);
+  useFocusTrap(cardRef);
 
   useEffect(() => {
     const timer = setTimeout(() => firstRef.current?.focus(), 50);
@@ -93,7 +96,7 @@ export default function UserModal({ flash, onClose }) {
       }}
     >
       <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card" role="dialog" aria-modal="true">
+      <div className="modal-card" role="dialog" aria-modal="true" ref={cardRef}>
         <h2>Add user</h2>
         <div className="modal-body">
           <label className="modal-field">

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { log } from "../../lib/audit.js";
+import { confirmDialog } from "../../lib/confirm.js";
 import { normGroup, save, setState, uid } from "../../lib/classes.js";
 import useClasses from "../../hooks/useClasses.js";
 
@@ -52,12 +53,12 @@ export default function ClassesSection({ flash }) {
     flash(`Renamed to "${value}".`);
   }
 
-  function deleteGroup(group) {
+  async function deleteGroup(group) {
     const count = group.students.length;
     const message = `Delete "${group.name}"${
       count ? ` and its ${count} student(s) and attendance records` : ""
     }?`;
-    if (!window.confirm(message)) return;
+    if (!(await confirmDialog(message))) return;
     const nextGroups = groups.filter((g) => g.id !== group.id);
     const nextActive =
       classes.activeGroup === group.id

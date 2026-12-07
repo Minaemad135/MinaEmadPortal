@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import useFocusTrap from "../../hooks/useFocusTrap.js";
 
 export default function StudentModal({ student, onSave, onClose }) {
   const [name, setName] = useState(student.name);
   const [notes, setNotes] = useState(student.notes || "");
   const nameRef = useRef(null);
+  const cardRef = useRef(null);
+  useFocusTrap(cardRef);
 
   useEffect(() => {
     nameRef.current?.focus();
@@ -31,6 +34,7 @@ export default function StudentModal({ student, onSave, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="modalTitle"
+        ref={cardRef}
       >
         <h2 id="modalTitle">Edit student</h2>
         <div className="modal-body">

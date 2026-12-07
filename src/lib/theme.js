@@ -1,3 +1,5 @@
+import { createStore } from "./createStore.js";
+
 const KEY = "mina.settings";
 
 const DEFAULTS = {
@@ -60,9 +62,10 @@ function normalize(raw) {
   return { theme, design };
 }
 
-let settings = normalize(read());
+export const themeStore = createStore(normalize(read()));
 
 function apply() {
+  const settings = themeStore.get();
   const root = document.documentElement;
   const resolved = resolveTheme(settings.theme);
   root.dataset.theme = resolved;
@@ -70,22 +73,27 @@ function apply() {
   root.dataset.design = settings.design;
 }
 
-function emit() {
+themeStore.subscribe(() => {
+  apply();
   document.dispatchEvent(
-    new CustomEvent("minasettings:change", { detail: { ...settings } }),
+    new CustomEvent("minasettings:change", {
+      detail: { ...themeStore.get() },
+    }),
   );
+});
+
+function get() {
+  return { ...themeStore.get() };
 }
 
 function save(partial) {
-  settings = normalize({ ...settings, ...partial });
+  themeStore.set(normalize({ ...themeStore.get(), ...partial }));
   try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    localStorage.setItem(KEY, JSON.stringify(themeStore.get()));
   } catch (e) {
     /* storage unavailable — keep in-memory only */
   }
-  apply();
-  emit();
-  return { ...settings };
+  return get();
 }
 
 function reset() {
@@ -94,13 +102,12 @@ function reset() {
   } catch (e) {
     /* ignore */
   }
-  settings = { ...DEFAULTS };
-  apply();
-  emit();
-  return { ...settings };
+  themeStore.set({ ...DEFAULTS });
+  return get();
 }
 
 function isDark() {
+  const settings = themeStore.get();
   if (settings.theme === "auto") {
     return getSystemTheme() !== LIGHT_THEME;
   }
@@ -109,19 +116,20 @@ function isDark() {
   return false;
 }
 
-function subscribe(callback) {
-  document.addEventListener("minasettings:change", callback);
-  return () => document.removeEventListener("minasettings:change", callback);
-}
+const subscribe = themeStore.subscribe;
 
 apply();
 
 if (typeof window !== "undefined" && window.matchMedia) {
   const mq = window.matchMedia("(prefers-color-scheme: light)");
   const handler = () => {
-    if (settings.theme === "auto") {
+    if (themeStore.get().theme === "auto") {
       apply();
-      emit();
+      document.dispatchEvent(
+        new CustomEvent("minasettings:change", {
+          detail: { ...themeStore.get() },
+        }),
+      );
     }
   };
   if (mq.addEventListener) mq.addEventListener("change", handler);
@@ -141,8 +149,5 @@ export {
   reset,
   isDark,
   subscribe,
+  get,
 };
-
-export function get() {
-  return { ...settings };
-}

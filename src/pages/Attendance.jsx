@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { can } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
+import { confirmDialog } from "../lib/confirm.js";
 import { normGroup, save, uid } from "../lib/classes.js";
 import {
   allCodes,
@@ -146,10 +147,10 @@ export default function Attendance() {
     log("student.create", { student: name, class: group.name });
   }
 
-  function removeStudent(id) {
+  async function removeStudent(id) {
     if (!canDeleteStudent || !group) return;
     const s = group.students.find((x) => x.id === id);
-    if (s && !window.confirm(`Remove "${s.name}"?`)) return;
+    if (s && !(await confirmDialog(`Remove "${s.name}"?`))) return;
     group.students = group.students.filter((x) => x.id !== id);
     delete group.records[id];
     persist();

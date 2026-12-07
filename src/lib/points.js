@@ -1,6 +1,7 @@
 /* ---------- Points: local scores + Supabase sync ---------- */
 
 import { supabase as SB } from "./supabase.js";
+import { createStore } from "./createStore.js";
 
 const POINTS_KEY = "mina.points";
 /* meta = {classId: {studentId: {at: iso, by: username}}} */
@@ -63,27 +64,20 @@ export function averageText(value) {
   return value % 1 ? value.toFixed(1) : String(Math.round(value));
 }
 
-let scores = loadScores();
-let scoreMeta = loadScoreMeta();
+export const pointsStore = createStore({
+  scores: loadScores(),
+  meta: loadScoreMeta(),
+});
 
-const listeners = new Set();
-
-function emit() {
-  listeners.forEach((fn) => fn());
-}
-
-export function subscribe(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
+export const subscribe = pointsStore.subscribe;
 
 export function snapshot() {
-  return { scores, meta: scoreMeta };
+  return pointsStore.get();
 }
 
 function cacheScores() {
   try {
-    const next = JSON.stringify(scores);
+    const next = JSON.stringify(pointsStore.get().scores);
     if (localStorage.getItem(POINTS_KEY) !== next)
       localStorage.setItem(POINTS_KEY, next);
     return true;
@@ -120,9 +114,7 @@ export function fetchScores(attendance) {
   const local = loadScores();
   const localMeta = loadScoreMeta();
   if (!SB.ready()) {
-    scores = local;
-    scoreMeta = localMeta;
-    emit();
+    pointsStore.set({ scores: local, meta: localMeta });
     return Promise.resolve(local);
   }
 
@@ -212,17 +204,13 @@ export function fetchScores(attendance) {
         });
       }
 
-      scores = merged;
-      scoreMeta = nextMeta;
+      pointsStore.set({ scores: merged, meta: nextMeta });
       cacheAll(merged, nextMeta);
-      emit();
       return merged;
     },
     function (err) {
       console.error("[points] could not load scores from Supabase", err);
-      scores = local;
-      scoreMeta = localMeta;
-      emit();
+      pointsStore.set({ scores: local, meta: localMeta });
       return local;
     },
   );
@@ -230,28 +218,30 @@ export function fetchScores(attendance) {
 
 export function setScore(groupId, studentId, value, username) {
   const safe = Math.max(0, Math.floor(Number(value) || 0));
+  const { scores, meta } = pointsStore.get();
   if (!scores[groupId] || typeof scores[groupId] !== "object")
     scores[groupId] = {};
   scores[groupId][studentId] = safe;
   const saved = cacheScores();
   if (saved) {
     const entry = { at: new Date().toISOString(), by: username || null };
-    if (!scoreMeta[groupId] || typeof scoreMeta[groupId] !== "object")
-      scoreMeta[groupId] = {};
-    scoreMeta[groupId][studentId] = entry;
+    if (!meta[groupId] || typeof meta[groupId] !== "object")
+      meta[groupId] = {};
+    meta[groupId][studentId] = entry;
     try {
-      localStorage.setItem(POINTS_META_KEY, JSON.stringify(scoreMeta));
+      localStorage.setItem(POINTS_META_KEY, JSON.stringify(meta));
     } catch (e) {
       /* ignore */
     }
   }
-  emit();
+  pointsStore.emit();
   return saved;
 }
 
 export function persistScore(groupId, studentId, name, username) {
   if (!SB.ready()) return Promise.resolve(true);
-  const entry = scoreEntry(scoreMeta, groupId, studentId) || {};
+  const { scores, meta } = pointsStore.get();
+  const entry = scoreEntry(meta, groupId, studentId) || {};
   const group = scores[groupId] || {};
   const row = {
     id: studentId,

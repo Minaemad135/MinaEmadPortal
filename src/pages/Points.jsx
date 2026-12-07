@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { can, currentUser } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
+import { toast } from "../lib/toast.js";
 import {
   fetchScores,
   persistScore,
@@ -22,8 +23,6 @@ export default function Points() {
   const [tab, setTab] = useState("roster");
   const [selectedGroupId, setSelectedGroupId] = useState("");
   const [analysisGroupId, setAnalysisGroupId] = useState("all");
-  const [status, setStatus] = useState("");
-  const statusTimer = useRef(null);
 
   const awardable = can("markAttendance");
   const groups = attendance.groups;
@@ -40,14 +39,6 @@ export default function Points() {
       ? analysisGroupId
       : "all";
 
-  function showStatus(message) {
-    setStatus(message);
-    clearTimeout(statusTimer.current);
-    statusTimer.current = setTimeout(() => setStatus(""), 2400);
-  }
-
-  useEffect(() => () => clearTimeout(statusTimer.current), []);
-
   useEffect(() => {
     if (attendance.hydrated) {
       fetchScores({
@@ -59,7 +50,7 @@ export default function Points() {
 
   useEffect(() => {
     if (!awardable && students.length) {
-      showStatus("You can view points, but your role cannot change them.");
+      toast("You can view points, but your role cannot change them.");
     }
   }, [awardable, students.length]);
 
@@ -81,13 +72,13 @@ export default function Points() {
       groups: attendance.groups,
       activeGroup: attendance.activeGroup,
     });
-    showStatus("Class roster refreshed.");
+    toast("Class roster refreshed.");
   }
 
   function onAdjust(student, delta) {
     if (!group) return;
     if (!awardable) {
-      showStatus("Your role does not have permission to change points.");
+      toast("Your role does not have permission to change points.");
       return;
     }
     const current = scoreFor(scores, group.id, student.id);
@@ -97,7 +88,7 @@ export default function Points() {
     const user = currentUser();
     const username = user ? user.name : null;
     if (!setScore(group.id, student.id, next, username)) {
-      showStatus("Could not save points in this browser.");
+      toast("Could not save points in this browser.");
       return;
     }
 
@@ -107,10 +98,10 @@ export default function Points() {
       from: current,
       to: next,
     });
-    showStatus(`${student.name} now has ${next} point${next === 1 ? "" : "s"}.`);
+    toast(`${student.name} now has ${next} point${next === 1 ? "" : "s"}.`);
     persistScore(group.id, student.id, student.name, username).then((ok) => {
       if (!ok)
-        showStatus(
+        toast(
           "Saved in this browser only — the database could not be reached.",
         );
     });
@@ -189,10 +180,6 @@ export default function Points() {
           onGroupChange={setAnalysisGroupId}
         />
       </div>
-
-      <p className="points-status" role="status" aria-live="polite">
-        {status}
-      </p>
     </section>
   );
 }

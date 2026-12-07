@@ -1,12 +1,6 @@
-import { useEffect, useState } from "react";
 import { log } from "../../lib/audit.js";
-import {
-  designs,
-  get,
-  save,
-  subscribe,
-  themes,
-} from "../../lib/theme.js";
+import { designs, save, themes, themeStore } from "../../lib/theme.js";
+import useStore from "../../hooks/useStore.js";
 
 const THEME_LABELS = {
   auto: "Auto",
@@ -28,9 +22,7 @@ const DESIGN_LABELS = {
 };
 
 export default function AppearanceSection({ flash }) {
-  const [settings, setSettings] = useState(get);
-
-  useEffect(() => subscribe(() => setSettings(get())), []);
+  const settings = useStore(themeStore);
 
   function chooseTheme(value) {
     save({ theme: value });

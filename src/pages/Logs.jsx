@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   exportJson,
   listRemote,
   testConnection,
 } from "../lib/audit.js";
 import { config } from "../lib/supabase.js";
+import { toast } from "../lib/toast.js";
 import "../styles/logs.css";
 import "../styles/attendance.css";
 
@@ -31,18 +32,8 @@ export default function Logs() {
   const [userFilter, setUserFilter] = useState("");
   const [actionFilter, setActionFilter] = useState("");
   const [diag, setDiag] = useState(null);
-  const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [testing, setTesting] = useState(false);
-  const statusTimer = useRef(null);
-
-  useEffect(() => () => clearTimeout(statusTimer.current), []);
-
-  function flash(message) {
-    setStatus(message);
-    clearTimeout(statusTimer.current);
-    statusTimer.current = setTimeout(() => setStatus(""), 2500);
-  }
 
   const load = useCallback(() => {
     if (!config.enabled) {
@@ -100,13 +91,13 @@ export default function Logs() {
   }
 
   function onRefresh() {
-    flash("Refreshing…");
-    load().then(() => flash("Loaded from Supabase."));
+    toast("Refreshing…");
+    load().then(() => toast("Loaded from Supabase."));
   }
 
   function onExport() {
     exportJson(entries);
-    flash("Logs exported.");
+    toast("Logs exported.");
   }
 
   return (
@@ -207,10 +198,6 @@ export default function Logs() {
 
       <p className="group-empty" hidden={filtered.length > 0}>
         No activity recorded yet.
-      </p>
-
-      <p className="status" role="status">
-        {status}
       </p>
     </section>
   );

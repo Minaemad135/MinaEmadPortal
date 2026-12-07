@@ -42,6 +42,11 @@ export function useChartWidth(fallback) {
     if (!el) return undefined;
     const update = () => setWidth(el.clientWidth || 0);
     update();
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(update);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);

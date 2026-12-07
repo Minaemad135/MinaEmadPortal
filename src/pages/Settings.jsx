@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
 import { can } from "../lib/auth.js";
+import { toast } from "../lib/toast.js";
 import useAuth from "../hooks/useAuth.js";
 import AppearanceSection from "../components/settings/AppearanceSection.jsx";
 import ClassesSection from "../components/settings/ClassesSection.jsx";
@@ -10,29 +10,15 @@ import "../styles/settings.css";
 
 export default function Settings() {
   useAuth();
-  const [status, setStatus] = useState("");
-  const timer = useRef(null);
-
-  function flash(message) {
-    setStatus(message);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setStatus(""), 2500);
-  }
-
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   return (
     <section className="settings">
       <h1>Settings</h1>
 
-      {can("manageRoles") && <RolesSection flash={flash} />}
-      {can("manageUsers") && <UsersSection flash={flash} />}
-      {can("manageClasses") && <ClassesSection flash={flash} />}
-      {can("changeAppearance") && <AppearanceSection flash={flash} />}
-
-      <p className="status" role="status">
-        {status}
-      </p>
+      {can("manageRoles") && <RolesSection flash={toast} />}
+      {can("manageUsers") && <UsersSection flash={toast} />}
+      {can("manageClasses") && <ClassesSection flash={toast} />}
+      {can("changeAppearance") && <AppearanceSection flash={toast} />}
     </section>
   );
 }

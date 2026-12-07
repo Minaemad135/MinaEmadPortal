@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { PAGE_PERM, can, logout } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
 import useAuth from "../hooks/useAuth.js";
 import ThemeToggle from "./ThemeToggle.jsx";
 import Pet from "./Pet.jsx";
+import Toaster from "./Toaster.jsx";
+import ConfirmHost from "./ConfirmHost.jsx";
 
 const NAV = [
   { to: "/", label: "Home", perm: PAGE_PERM.home, end: true },
@@ -123,7 +125,9 @@ export default function Layout() {
       />
 
       <main>
-        <Outlet />
+        <Suspense fallback={<p className="empty-state">Loading…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer>
@@ -133,6 +137,8 @@ export default function Layout() {
       </footer>
 
       <Pet />
+      <Toaster />
+      <ConfirmHost />
     </>
   );
 }

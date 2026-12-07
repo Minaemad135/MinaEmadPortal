@@ -16,6 +16,7 @@ import {
   usersWithRole,
 } from "../../lib/adminGuards.js";
 import { log } from "../../lib/audit.js";
+import { confirmDialog } from "../../lib/confirm.js";
 import useAuth from "../../hooks/useAuth.js";
 import PermGroups from "./PermGroups.jsx";
 
@@ -98,7 +99,7 @@ export default function RolesSection({ flash }) {
     flash(`Saved role "${name}".`);
   }
 
-  function deleteRole(role) {
+  async function deleteRole(role) {
     const fallback = fallbackRoleFor(role);
     if (!fallback) {
       flash("At least one role is required.");
@@ -111,7 +112,7 @@ export default function RolesSection({ flash }) {
       flash("Can't delete this role — it would leave the system with no admin.");
       return;
     }
-    if (!window.confirm(`Delete role "${role.name}"?`)) return;
+    if (!(await confirmDialog(`Delete role "${role.name}"?`))) return;
 
     state.users.forEach((u) => {
       if (u.roleId === role.id) u.roleId = fallback.id;

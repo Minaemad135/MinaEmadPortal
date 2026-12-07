@@ -15,6 +15,7 @@ import {
   validatePhoneNumber,
 } from "../../lib/adminGuards.js";
 import { log } from "../../lib/audit.js";
+import { confirmDialog } from "../../lib/confirm.js";
 import useAuth from "../../hooks/useAuth.js";
 import UserModal from "./UserModal.jsx";
 
@@ -102,12 +103,12 @@ export default function UsersSection({ flash }) {
     flash(`Saved "${displayNameOf(user)}".`);
   }
 
-  function deleteUser(user) {
+  async function deleteUser(user) {
     if (soleAdminGuard(user)) {
       flash("This is the only admin account — it can't be deleted.");
       return;
     }
-    if (!window.confirm(`Delete user "${user.name}"?`)) return;
+    if (!(await confirmDialog(`Delete user "${user.name}"?`))) return;
     const wasMe = user.id === state.currentUserId;
     state.users = state.users.filter((x) => x.id !== user.id);
     if (wasMe) state.currentUserId = null;

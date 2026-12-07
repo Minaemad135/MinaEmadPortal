@@ -192,7 +192,7 @@ export default function Todo() {
   return (
     <section className="todo-app">
       <h1>Todo List</h1>
-      <p className="subtitle">Tasks are saved in your browser (localStorage).</p>
+      <p className="subtitle">Tasks are saved to your account.</p>
 
       <form
         className="todo-form"

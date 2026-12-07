@@ -1,6 +1,7 @@
 /* ---------- Auth: users, roles & permissions ---------- */
 
 import { supabase as SB } from "./supabase.js";
+import { createStore } from "./createStore.js";
 
 const SESSION_KEY = "mina.session";
 const LEGACY_KEY = "mina.users";
@@ -226,27 +227,21 @@ function normalizeUserRow(u) {
   return base;
 }
 
-let store = {
+export const authStore = createStore({
   users: [],
   roles: defaultRoles(),
   currentUserId: null,
-};
+});
+
+const store = () => authStore.get();
 
 /* "loading" -> still fetching, "ok" -> server answered,
    "error"  -> fetch failed (offline / server unreachable) */
 let loadState = "loading";
 let readyPromise = null;
 
-const listeners = new Set();
-
-function emit() {
-  listeners.forEach((fn) => fn());
-}
-
-function subscribe(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
+const emit = authStore.emit;
+const subscribe = authStore.subscribe;
 
 function snapshot() {
   const user = currentUser();
@@ -256,9 +251,9 @@ function snapshot() {
     user,
     role: roleOf(user),
     isLocked: !user,
-    hasUsers: store.users.length > 0,
-    users: store.users,
-    roles: store.roles,
+    hasUsers: store().users.length > 0,
+    users: store().users,
+    roles: store().roles,
   };
 }
 
@@ -279,11 +274,11 @@ function readCache() {
 }
 
 function writeCache() {
-  if (!store.users.length) return;
+  if (!store().users.length) return;
   try {
     localStorage.setItem(
       CACHE_KEY,
-      JSON.stringify({ users: store.users, roles: store.roles }),
+      JSON.stringify({ users: store().users, roles: store().roles }),
     );
   } catch (e) {
     /* ignore */
@@ -292,29 +287,29 @@ function writeCache() {
 
 function applySession() {
   const sid = readSession();
-  store.currentUserId =
-    sid && store.users.some((u) => u.id === sid) ? sid : null;
-  if (store.currentUserId) saveSession(store.currentUserId);
+  store().currentUserId =
+    sid && store().users.some((u) => u.id === sid) ? sid : null;
+  if (store().currentUserId) saveSession(store().currentUserId);
 }
 
 function migrateLegacyToSupabase(legacy) {
-  const roleIds = new Set(store.roles.map((r) => r.id));
+  const roleIds = new Set(store().roles.map((r) => r.id));
   legacy.roles.forEach((r) => {
     if (!roleIds.has(r.id)) {
-      store.roles.push(r);
+      store().roles.push(r);
       roleIds.add(r.id);
     }
   });
-  store.users = legacy.users;
-  store.users.forEach((u) => {
-    if (!store.roles.some((r) => r.id === u.roleId))
-      u.roleId = store.roles[0].id;
+  store().users = legacy.users;
+  store().users.forEach((u) => {
+    if (!store().roles.some((r) => r.id === u.roleId))
+      u.roleId = store().roles[0].id;
   });
   if (legacy.currentUserId) {
-    store.currentUserId = legacy.currentUserId;
+    store().currentUserId = legacy.currentUserId;
     saveSession(legacy.currentUserId);
   }
-  if (!SB.ready()) return Promise.resolve(store);
+  if (!SB.ready()) return Promise.resolve(store());
   return saveState().then(
     function () {
       try {
@@ -323,14 +318,14 @@ function migrateLegacyToSupabase(legacy) {
       console.info(
         "[MinaAuth] Migrated users/roles from localStorage to Supabase",
       );
-      return store;
+      return store();
     },
     function (err) {
       console.warn(
         "[MinaAuth] Migration to Supabase failed, using local data for this session",
         err,
       );
-      return store;
+      return store();
     },
   );
 }
@@ -338,12 +333,12 @@ function migrateLegacyToSupabase(legacy) {
 function hydrate() {
   if (!SB.ready()) {
     const legacy = readLegacy();
-    store = legacy || emptyStore();
+    authStore.set(legacy || emptyStore());
     applySession();
     loadState = "ok";
     if (!legacy)
       console.warn("[MinaAuth] Supabase not configured — using empty store");
-    return Promise.resolve(store);
+    return Promise.resolve(store());
   }
 
   return Promise.all([SB.get("roles"), SB.get("users")]).then(
@@ -361,14 +356,14 @@ function hydrate() {
       });
       if (!roles.length) roles = defaultRoles();
 
-      store = { users, roles, currentUserId: null };
+      authStore.set({ users, roles, currentUserId: null });
       applySession();
       loadState = "ok";
 
       if (!users.length) {
         const legacy = readLegacy();
         if (legacy && legacy.users.length) {
-          store = { users: [], roles: roles, currentUserId: null };
+          authStore.set({ users: [], roles: roles, currentUserId: null });
           return migrateLegacyToSupabase(legacy);
         }
       }
@@ -378,7 +373,7 @@ function hydrate() {
       } catch (e) {}
 
       writeCache();
-      return store;
+      return store();
     },
     function (err) {
       loadState = "error";
@@ -390,20 +385,20 @@ function hydrate() {
       const cache = readCache();
       if (cache) {
         console.warn("[MinaAuth] Offline — using cached users/roles");
-        store = cache;
+        authStore.set(cache);
         applySession();
-        return store;
+        return store();
       }
       const legacy = readLegacy();
       if (legacy) {
         console.warn("[MinaAuth] Falling back to localStorage data");
-        store = legacy;
+        authStore.set(legacy);
         applySession();
-        return store;
+        return store();
       }
-      store = emptyStore();
+      authStore.set(emptyStore());
       applySession();
-      return store;
+      return store();
     },
   );
 }
@@ -426,10 +421,10 @@ function ready() {
 }
 
 const currentUser = () =>
-  store.users.find((u) => u.id === store.currentUserId) || null;
-const roleById = (id) => store.roles.find((r) => r.id === id) || null;
+  store().users.find((u) => u.id === store().currentUserId) || null;
+const roleById = (id) => store().roles.find((r) => r.id === id) || null;
 const roleOf = (user) => (user ? roleById(user.roleId) : null);
-const listRoles = () => store.roles;
+const listRoles = () => store().roles;
 
 function can(perm) {
   const role = roleOf(currentUser());
@@ -446,11 +441,11 @@ function isAdminUser(user) {
 }
 
 function adminCount() {
-  return store.users.filter(isAdminUser).length;
+  return store().users.filter(isAdminUser).length;
 }
 
 function getState() {
-  return store;
+  return store();
 }
 
 function saveState() {
@@ -458,12 +453,12 @@ function saveState() {
     return Promise.reject(new Error("Supabase is not configured"));
   }
 
-  const roleRows = store.roles.map((r) => ({
+  const roleRows = store().roles.map((r) => ({
     id: r.id,
     name: r.name,
     perms: r.perms || {},
   }));
-  const userRows = store.users.map((u) => ({
+  const userRows = store().users.map((u) => ({
     id: u.id,
     name: u.name,
     password_hash: u.passwordHash || "",
@@ -491,12 +486,12 @@ function saveState() {
       const dbRoles = db[0];
       const dbUsers = db[1];
       if (Array.isArray(dbRoles)) {
-        const keep = new Set(store.roles.map((r) => r.id));
+        const keep = new Set(store().roles.map((r) => r.id));
         const dead = dbRoles.filter((r) => !keep.has(r.id)).map((r) => r.id);
         if (dead.length) dels.push(SB.del("roles", dead));
       }
       if (Array.isArray(dbUsers)) {
-        const keep = new Set(store.users.map((u) => u.id));
+        const keep = new Set(store().users.map((u) => u.id));
         const dead = dbUsers.filter((u) => !keep.has(u.id)).map((u) => u.id);
         if (dead.length) dels.push(SB.del("users", dead));
       }
@@ -535,11 +530,11 @@ function createFirstAdmin(name, password, confirm) {
     return Promise.resolve({ ok: false, error: "Passwords do not match." });
 
   let adminRole =
-    store.roles.find((r) => isAdminPerms(r.perms)) ||
-    store.roles.find((r) => r.name === "Admin");
+    store().roles.find((r) => isAdminPerms(r.perms)) ||
+    store().roles.find((r) => r.name === "Admin");
   if (!adminRole) {
     adminRole = { id: uid(), name: "Admin", perms: permsFromKeys(ALL_PERMS) };
-    store.roles.unshift(adminRole);
+    store().roles.unshift(adminRole);
   }
   const user = {
     id: uid(),
@@ -547,8 +542,8 @@ function createFirstAdmin(name, password, confirm) {
     passwordHash: hashPassword(password),
     roleId: adminRole.id,
   };
-  store.users.push(user);
-  store.currentUserId = user.id;
+  store().users.push(user);
+  store().currentUserId = user.id;
   saveSession(user.id);
   emit();
   return saveState().then(
@@ -571,7 +566,7 @@ function login(name, password) {
       error: "Password must be at least 4 characters.",
     });
 
-  const user = store.users.find(
+  const user = store().users.find(
     (u) => u.name.toLowerCase() === rawName.toLowerCase(),
   );
   if (!user)
@@ -582,7 +577,7 @@ function login(name, password) {
   if (user.passwordHash !== hashPassword(password))
     return Promise.resolve({ ok: false, error: "Wrong password." });
 
-  store.currentUserId = user.id;
+  store().currentUserId = user.id;
   saveSession(user.id);
   emit();
   return Promise.resolve({ ok: true, user });
@@ -590,25 +585,25 @@ function login(name, password) {
 
 function logout() {
   const user = currentUser();
-  store.currentUserId = null;
+  store().currentUserId = null;
   saveSession(null);
   emit();
   return user;
 }
 
 function ensureFullAdminRole() {
-  const full = store.roles.find((r) => isAdminPerms(r.perms));
+  const full = store().roles.find((r) => isAdminPerms(r.perms));
   if (full) return full;
   let name = "Admin";
-  if (store.roles.some((r) => r.name.toLowerCase() === name.toLowerCase()))
+  if (store().roles.some((r) => r.name.toLowerCase() === name.toLowerCase()))
     name = "Admin (restored)";
   const role = { id: uid(), name, perms: permsFromKeys(ALL_PERMS) };
-  store.roles.push(role);
+  store().roles.push(role);
   return role;
 }
 
 function recoverAdmin(userId, password) {
-  const user = store.users.find((u) => u.id === userId);
+  const user = store().users.find((u) => u.id === userId);
   if (!user) return Promise.resolve({ ok: false, error: "Pick an account." });
   if (password.length < 4)
     return Promise.resolve({
@@ -620,7 +615,7 @@ function recoverAdmin(userId, password) {
 
   const role = ensureFullAdminRole();
   user.roleId = role.id;
-  store.currentUserId = user.id;
+  store().currentUserId = user.id;
   saveSession(user.id);
   emit();
   return saveState().then(
@@ -635,7 +630,7 @@ function recoverAdmin(userId, password) {
 
 const bootCache = readCache();
 if (bootCache) {
-  store = bootCache;
+  authStore.set(bootCache);
   applySession();
 }
 

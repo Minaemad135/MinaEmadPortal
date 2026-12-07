@@ -1,27 +1,21 @@
 /* ---------- Classes & students: Supabase-backed shared store ---------- */
 
 import { supabase as SB } from "./supabase.js";
+import { createStore } from "./createStore.js";
 
 const LS_ATT = "mina.attendance";
 const LS_ACTIVE = "mina.activeGroup";
 
-let state = { activeGroup: "", groups: [] };
+export const classesStore = createStore({ activeGroup: "", groups: [] });
 let hydrated = false;
 let readyPromise = null;
 
-const listeners = new Set();
-
-function emit() {
-  listeners.forEach((fn) => fn());
-}
-
-function subscribe(fn) {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
+const state = () => classesStore.get();
+const emit = classesStore.emit;
+const subscribe = classesStore.subscribe;
 
 function snapshot() {
-  return { hydrated, activeGroup: state.activeGroup, groups: state.groups };
+  return { hydrated, activeGroup: state().activeGroup, groups: state().groups };
 }
 
 function uid() {
@@ -78,8 +72,8 @@ function readLegacy() {
 
 function syncActive() {
   try {
-    if (state.activeGroup)
-      localStorage.setItem(LS_ACTIVE, state.activeGroup);
+    if (state().activeGroup)
+      localStorage.setItem(LS_ACTIVE, state().activeGroup);
     else localStorage.removeItem(LS_ACTIVE);
   } catch (e) {
     /* ignore */
@@ -115,7 +109,7 @@ function fromDb(classRows, studentRows) {
 function toDb() {
   const classRows = [];
   const studentRows = [];
-  state.groups.forEach((g) => {
+  state().groups.forEach((g) => {
     classRows.push({
       id: g.id,
       name: g.name,
@@ -139,8 +133,8 @@ function toDb() {
 }
 
 function save(next) {
-  if (next) state = next;
-  emit();
+  if (next) classesStore.set(next);
+  else emit();
   if (!SB.ready()) {
     return Promise.reject(new Error("Supabase is not configured"));
   }
@@ -163,7 +157,7 @@ function save(next) {
       const dbClasses = db[0];
       const dbStudents = db[1];
       if (Array.isArray(dbClasses)) {
-        const keep = new Set(state.groups.map((g) => g.id));
+        const keep = new Set(state().groups.map((g) => g.id));
         const dead = dbClasses.filter((c) => !keep.has(c.id)).map((c) => c.id);
         if (dead.length) dels.push(SB.del("classes", dead));
       }
@@ -187,17 +181,16 @@ function save(next) {
 }
 
 function setState(next) {
-  state = next;
-  emit();
+  classesStore.set(next);
 }
 
 function migrateLegacy(legacy) {
-  state = legacy;
+  classesStore.set(legacy);
   syncActive();
   if (!SB.ready()) {
     hydrated = true;
     emit();
-    return Promise.resolve(state);
+    return Promise.resolve(state());
   }
   return save().then(
     function () {
@@ -207,7 +200,7 @@ function migrateLegacy(legacy) {
       console.info("[MinaClasses] Migrated classes/students to Supabase");
       hydrated = true;
       emit();
-      return state;
+      return state();
     },
     function (err) {
       console.warn(
@@ -216,16 +209,16 @@ function migrateLegacy(legacy) {
       );
       hydrated = true;
       emit();
-      return state;
+      return state();
     },
   );
 }
 
 function hydrate() {
   if (!SB.ready()) {
-    state = readLegacy() || { activeGroup: "", groups: [] };
+    classesStore.set(readLegacy() || { activeGroup: "", groups: [] });
     hydrated = true;
-    return Promise.resolve(state);
+    return Promise.resolve(state());
   }
 
   return Promise.all([SB.get("classes"), SB.get("students")]).then(
@@ -236,18 +229,18 @@ function hydrate() {
       if (!classRows.length) {
         const legacy = readLegacy();
         if (legacy) return migrateLegacy(legacy);
-        state = { activeGroup: "", groups: [] };
+        classesStore.set({ activeGroup: "", groups: [] });
         hydrated = true;
-        return state;
+        return state();
       }
 
       const groups = fromDb(classRows, studentRows);
-      state = { activeGroup: readActive(groups), groups };
+      classesStore.set({ activeGroup: readActive(groups), groups });
       try {
         localStorage.removeItem(LS_ATT);
       } catch (e) {}
       hydrated = true;
-      return state;
+      return state();
     },
     function (err) {
       console.error(
@@ -255,9 +248,9 @@ function hydrate() {
           "(did you run the classes/students SQL?)",
         err,
       );
-      state = readLegacy() || { activeGroup: "", groups: [] };
+      classesStore.set(readLegacy() || { activeGroup: "", groups: [] });
       hydrated = true;
-      return state;
+      return state();
     },
   );
 }
@@ -270,7 +263,7 @@ function ready() {
 }
 
 function load() {
-  return state;
+  return state();
 }
 
 export {
