@@ -669,4 +669,5 @@ export {
   subscribe,
   snapshot,
   validateUsername,
+  emit as notify,
 };
