@@ -5,7 +5,7 @@ import AppearanceSection from "../components/settings/AppearanceSection.jsx";
 import ClassesSection from "../components/settings/ClassesSection.jsx";
 import RolesSection from "../components/settings/RolesSection.jsx";
 import UsersSection from "../components/settings/UsersSection.jsx";
-import "../../legacy/attendance.css";
+import "../styles/attendance.css";
 import "../styles/settings.css";
 
 export default function Settings() {

@@ -6,7 +6,7 @@ import {
 } from "../lib/audit.js";
 import { config } from "../lib/supabase.js";
 import "../styles/logs.css";
-import "../../legacy/attendance.css";
+import "../styles/attendance.css";
 
 function formatTime(ts) {
   try {
