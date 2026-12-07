@@ -22,6 +22,7 @@ import PlanToolbar from "../components/attendance/PlanToolbar.jsx";
 import FilterBar from "../components/attendance/FilterBar.jsx";
 import AttendanceTable from "../components/attendance/AttendanceTable.jsx";
 import StudentModal from "../components/attendance/StudentModal.jsx";
+import ReportsTab from "../components/attendance/ReportsTab.jsx";
 import Pagination from "../components/attendance/Pagination.jsx";
 import "../styles/attendance.css";
 
@@ -67,9 +68,20 @@ export default function Attendance() {
 
   useEffect(() => () => clearTimeout(hintTimer.current), []);
 
+  function updateRange(from, to, preset) {
+    let f = from || "";
+    let t = to || "";
+    if (f && t && f > t) {
+      const swap = f;
+      f = t;
+      t = swap;
+    }
+    setRange({ from: f, to: t, preset: preset || "" });
+  }
+
   function resetRange(g) {
     const r = presetRange("month", g);
-    setRange({ from: r.from, to: r.to, preset: "month" });
+    updateRange(r.from, r.to, "month");
   }
 
   useEffect(() => {
@@ -249,7 +261,7 @@ export default function Attendance() {
       (range.to && todayIso > range.to)
     ) {
       const r = presetRange("last30", group);
-      setRange({ from: r.from, to: r.to, preset: "last30" });
+      updateRange(r.from, r.to, "last30");
     }
 
     setPendingToday(todayIso);
@@ -534,11 +546,20 @@ export default function Attendance() {
         />
       </div>
 
-      <div hidden={tab !== "reports"}>
-        <p className="empty-state">
-          Reports &amp; statistics will be migrated in the next stage.
-        </p>
-      </div>
+      {tab === "reports" && (
+        <ReportsTab
+          group={group}
+          range={range}
+          onRange={updateRange}
+          onPreset={(preset) => {
+            if (!group) return;
+            const r = presetRange(preset, group);
+            updateRange(r.from, r.to, preset);
+          }}
+          canUseAnalysisRange={can("useAnalysisRange")}
+          canViewRisk={can("viewAttendanceRisk")}
+        />
+      )}
 
       {editingStudent && (
         <StudentModal

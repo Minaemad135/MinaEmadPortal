@@ -35,7 +35,7 @@
 .pet-sprite {
   width: 100%;
   height: 100%;
-  background-image: url("images/pet/sheet_1_reactions.png");
+  background-image: url("../assets/pet/sheet_1_reactions.png");
   background-repeat: no-repeat;
   background-size: calc(var(--cell) * 8) calc(var(--cell) * 4);
   background-position: 0 0;
@@ -45,7 +45,7 @@
 }
 
 .pet[data-sheet="actions"] .pet-sprite {
-  background-image: url("images/pet/sheet_2_actions.png");
+  background-image: url("../assets/pet/sheet_2_actions.png");
   background-size: calc(var(--cell) * 8) var(--cell);
 }
 

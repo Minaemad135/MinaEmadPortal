@@ -4,6 +4,7 @@ import { PAGE_PERM, can, logout } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
 import useAuth from "../hooks/useAuth.js";
 import ThemeToggle from "./ThemeToggle.jsx";
+import Pet from "./Pet.jsx";
 
 const NAV = [
   { to: "/", label: "Home", perm: PAGE_PERM.home, end: true },
@@ -130,6 +131,8 @@ export default function Layout() {
           &copy; {new Date().getFullYear()} MinaEmad. All rights reserved.
         </p>
       </footer>
+
+      <Pet />
     </>
   );
 }
