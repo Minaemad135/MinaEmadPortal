@@ -124,6 +124,12 @@ export default function Layout() {
       <main>
         <Outlet />
       </main>
+
+      <footer>
+        <p>
+          &copy; {new Date().getFullYear()} MinaEmad. All rights reserved.
+        </p>
+      </footer>
     </>
   );
 }

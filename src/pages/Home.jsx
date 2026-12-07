@@ -70,10 +70,6 @@ export default function Home() {
           ))}
         </div>
       </section>
-
-      <footer>
-        <p>&copy; {new Date().getFullYear()} MinaEmad. All rights reserved.</p>
-      </footer>
     </div>
   );
 }
