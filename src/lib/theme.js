@@ -4,30 +4,18 @@ const KEY = "mina.settings";
 
 const DEFAULTS = {
   theme: "auto",
-  design: "classic",
 };
 
-const THEMES = [
-  "auto",
-  "midnight",
-  "daylight",
-  "ocean",
-  "sunset",
-  "forest",
-  "amoled",
-  "nord",
-];
-const DESIGNS = ["classic", "minimal", "rounded", "sharp", "glass"];
-const DARK_THEMES = [
-  "midnight",
-  "ocean",
-  "sunset",
-  "forest",
-  "amoled",
-  "nord",
-];
-const LIGHT_THEME = "daylight";
-const DARK_THEME = "midnight";
+const THEMES = ["auto", "light", "dark"];
+
+const LIGHT_THEME = "light";
+const DARK_THEME = "dark";
+
+function normalizeTheme(value) {
+  if (THEMES.includes(value)) return value;
+  if (value === "daylight") return LIGHT_THEME;
+  return DARK_THEME;
+}
 
 function getSystemTheme() {
   if (typeof window === "undefined" || !window.matchMedia) return DARK_THEME;
@@ -37,14 +25,8 @@ function getSystemTheme() {
 }
 
 function resolveTheme(theme) {
-  if (theme === "auto") {
-    return getSystemTheme();
-  }
-  return THEMES.includes(theme) && theme !== "auto"
-    ? theme
-    : DEFAULTS.theme === "auto"
-      ? getSystemTheme()
-      : DEFAULTS.theme;
+  if (theme === "auto") return getSystemTheme();
+  return theme === LIGHT_THEME ? LIGHT_THEME : DARK_THEME;
 }
 
 function read() {
@@ -56,10 +38,7 @@ function read() {
 }
 
 function normalize(raw) {
-  const s = { ...DEFAULTS, ...raw };
-  const theme = THEMES.includes(s.theme) ? s.theme : DEFAULTS.theme;
-  const design = DESIGNS.includes(s.design) ? s.design : DEFAULTS.design;
-  return { theme, design };
+  return { theme: normalizeTheme((raw || {}).theme) };
 }
 
 export const themeStore = createStore(normalize(read()));
@@ -67,10 +46,8 @@ export const themeStore = createStore(normalize(read()));
 function apply() {
   const settings = themeStore.get();
   const root = document.documentElement;
-  const resolved = resolveTheme(settings.theme);
-  root.dataset.theme = resolved;
+  root.dataset.theme = resolveTheme(settings.theme);
   root.dataset.themePref = settings.theme;
-  root.dataset.design = settings.design;
 }
 
 themeStore.subscribe(() => {
@@ -107,13 +84,7 @@ function reset() {
 }
 
 function isDark() {
-  const settings = themeStore.get();
-  if (settings.theme === "auto") {
-    return getSystemTheme() !== LIGHT_THEME;
-  }
-  if (settings.theme === LIGHT_THEME) return false;
-  if (DARK_THEMES.includes(settings.theme)) return true;
-  return false;
+  return resolveTheme(themeStore.get().theme) === DARK_THEME;
 }
 
 const subscribe = themeStore.subscribe;
@@ -139,7 +110,6 @@ if (typeof window !== "undefined" && window.matchMedia) {
 export {
   DEFAULTS as defaults,
   THEMES as themes,
-  DESIGNS as designs,
   LIGHT_THEME,
   DARK_THEME,
   getSystemTheme,

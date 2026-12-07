@@ -10,7 +10,10 @@ import {
 } from "../../lib/auth.js";
 import { validatePhoneNumber } from "../../lib/adminGuards.js";
 import { log } from "../../lib/audit.js";
-import useFocusTrap from "../../hooks/useFocusTrap.js";
+import Button from "../ui/Button.jsx";
+import Field from "../ui/Field.jsx";
+import Modal from "../ui/Modal.jsx";
+import Select from "../ui/Select.jsx";
 
 export default function UserModal({ flash, onClose }) {
   const state = getState();
@@ -22,8 +25,6 @@ export default function UserModal({ flash, onClose }) {
   const [roleId, setRoleId] = useState(state.roles[0]?.id || "");
   const [error, setError] = useState("");
   const firstRef = useRef(null);
-  const cardRef = useRef(null);
-  useFocusTrap(cardRef);
 
   useEffect(() => {
     const timer = setTimeout(() => firstRef.current?.focus(), 50);
@@ -89,90 +90,76 @@ export default function UserModal({ flash, onClose }) {
   }
 
   return (
-    <div
-      className="modal"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
-      }}
-    >
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card" role="dialog" aria-modal="true" ref={cardRef}>
-        <h2>Add user</h2>
-        <div className="modal-body">
-          <label className="modal-field">
-            <span>First name</span>
-            <input
-              ref={firstRef}
-              type="text"
-              autoComplete="off"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-            />
-          </label>
-          <label className="modal-field">
-            <span>Last name</span>
-            <input
-              type="text"
-              autoComplete="off"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-            />
-          </label>
-          <label className="modal-field">
-            <span>Username</span>
-            <input
-              type="text"
-              autoComplete="off"
-              maxLength={11}
-              value={username}
-              onChange={(e) =>
-                setUsername(e.target.value.replace(/\s/g, "").slice(0, 11))
-              }
-            />
-          </label>
-          <label className="modal-field">
-            <span>Phone number (optional)</span>
-            <input
-              type="tel"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={11}
-              value={phone}
-              onChange={(e) =>
-                setPhone(e.target.value.replace(/[^0-9]/g, "").slice(0, 11))
-              }
-            />
-          </label>
-          <label className="modal-field">
-            <span>Password</span>
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-          <label className="modal-field">
-            <span>Role</span>
-            <select value={roleId} onChange={(e) => setRoleId(e.target.value)}>
-              {state.roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="auth-error">{error}</p>
-        </div>
-        <div className="modal-actions">
-          <button type="button" className="btn" onClick={onClose}>
+    <Modal
+      title="Add user"
+      onClose={onClose}
+      actions={
+        <>
+          <Button variant="ghost" onClick={onClose}>
             Cancel
-          </button>
-          <button type="button" className="btn" onClick={submit}>
-            Save
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+          <Button onClick={submit}>Save</Button>
+        </>
+      }
+    >
+      <Field label="First name">
+        <input
+          ref={firstRef}
+          type="text"
+          autoComplete="off"
+          value={firstName}
+          onChange={(e) => setFirstName(e.target.value)}
+        />
+      </Field>
+      <Field label="Last name">
+        <input
+          type="text"
+          autoComplete="off"
+          value={lastName}
+          onChange={(e) => setLastName(e.target.value)}
+        />
+      </Field>
+      <Field label="Username">
+        <input
+          type="text"
+          autoComplete="off"
+          maxLength={11}
+          value={username}
+          onChange={(e) =>
+            setUsername(e.target.value.replace(/\s/g, "").slice(0, 11))
+          }
+        />
+      </Field>
+      <Field label="Phone number (optional)">
+        <input
+          type="tel"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={11}
+          value={phone}
+          onChange={(e) =>
+            setPhone(e.target.value.replace(/[^0-9]/g, "").slice(0, 11))
+          }
+        />
+      </Field>
+      <Field label="Password">
+        <input
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </Field>
+      <Field label="Role">
+        <Select value={roleId} onChange={(e) => setRoleId(e.target.value)}>
+          {state.roles.map((role) => (
+            <option key={role.id} value={role.id}>
+              {role.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <p className="auth-error">{error}</p>
+    </Modal>
   );
 }

@@ -29,7 +29,13 @@ export default function useFocusTrap(ref, active = true) {
     node.addEventListener("keydown", onKeyDown);
     return () => {
       node.removeEventListener("keydown", onKeyDown);
-      if (previous && typeof previous.focus === "function") previous.focus();
+      if (
+        previous &&
+        previous.isConnected &&
+        typeof previous.focus === "function"
+      ) {
+        previous.focus();
+      }
     };
   }, [ref, active]);
 }

@@ -6,20 +6,26 @@
     <title>MinaEmad</title>
     <script>
       (function () {
-        var DARK = ["midnight", "ocean", "sunset", "forest", "amoled", "nord"];
         try {
           var s = JSON.parse(localStorage.getItem("mina.settings")) || {};
-          var pref = s.theme || "auto";
+          var t = s.theme;
+          var pref =
+            t === "auto" || t === "light" || t === "dark"
+              ? t
+              : t === "daylight"
+                ? "light"
+                : t
+                  ? "dark"
+                  : "auto";
           var resolved =
             pref === "auto"
               ? window.matchMedia("(prefers-color-scheme: light)").matches
-                ? "daylight"
-                : "midnight"
+                ? "light"
+                : "dark"
               : pref;
           var root = document.documentElement;
           root.dataset.theme = resolved;
           root.dataset.themePref = pref;
-          root.dataset.design = s.design || "classic";
         } catch (e) {}
       })();
     </script>
