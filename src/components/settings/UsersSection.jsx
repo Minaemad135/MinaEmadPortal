@@ -1,11 +1,13 @@
 import { Fragment, useState } from "react";
 import {
   ALL_PERMS,
+  deleteUserAccount,
   getState,
-  hashPassword,
   notify,
   roleOf,
   saveState,
+  updateUserAccount,
+  updateUserPassword,
   validateUsername,
 } from "../../lib/auth.js";
 import {
@@ -51,7 +53,7 @@ export default function UsersSection({ flash }) {
     });
   }
 
-  function saveUser() {
+  async function saveUser() {
     const user = state.users.find((u) => u.id === editor.userId);
     if (!user) return;
     const rawName = editor.name.trim();
@@ -84,23 +86,49 @@ export default function UsersSection({ flash }) {
     }
 
     const oldRole = user.roleId;
+    const nameChanged = rawName !== user.name;
     const passwordChanged = !!editor.password;
-    user.firstName = editor.firstName.trim();
-    user.lastName = editor.lastName.trim();
-    user.name = rawName;
-    user.phone = editor.phone.trim();
-    if (editor.password) user.passwordHash = hashPassword(editor.password);
-    user.roleId = editor.roleId;
+
+    if (nameChanged) {
+      const res = await updateUserAccount({
+        userId: user.id,
+        username: rawName,
+        firstName: editor.firstName.trim(),
+        lastName: editor.lastName.trim(),
+        phone: editor.phone.trim(),
+      });
+      if (!res.ok) {
+        flash(res.error);
+        return;
+      }
+    }
+
+    if (passwordChanged) {
+      const res = await updateUserPassword(user.id, editor.password);
+      if (!res.ok) {
+        flash(res.error);
+        return;
+      }
+    }
+
+    const fresh = getState().users.find((u) => u.id === editor.userId);
+    if (!fresh) return;
+    fresh.roleId = editor.roleId;
+    if (!nameChanged) {
+      fresh.firstName = editor.firstName.trim();
+      fresh.lastName = editor.lastName.trim();
+      fresh.phone = editor.phone.trim();
+    }
 
     persist();
     log("user.update", {
-      userId: user.id,
-      username: rawName,
-      roleChanged: oldRole !== user.roleId,
+      userId: fresh.id,
+      username: fresh.name,
+      roleChanged: oldRole !== fresh.roleId,
       passwordChanged,
     });
     setEditor(null);
-    flash(`Saved "${displayNameOf(user)}".`);
+    flash(`Saved "${displayNameOf(fresh)}".`);
   }
 
   async function deleteUser(user) {
@@ -109,10 +137,11 @@ export default function UsersSection({ flash }) {
       return;
     }
     if (!(await confirmDialog(`Delete user "${user.name}"?`))) return;
-    const wasMe = user.id === state.currentUserId;
-    state.users = state.users.filter((x) => x.id !== user.id);
-    if (wasMe) state.currentUserId = null;
-    persist();
+    const res = await deleteUserAccount(user.id);
+    if (!res.ok) {
+      flash(res.error);
+      return;
+    }
     log("user.delete", { userId: user.id, username: user.name });
     flash(`"${user.name}" deleted.`);
   }
@@ -162,11 +191,13 @@ export default function UsersSection({ flash }) {
                   <button
                     type="button"
                     className="mini-btn danger"
-                    disabled={soleAdminGuard(user)}
+                    disabled={soleAdminGuard(user) || isMe}
                     title={
-                      soleAdminGuard(user)
-                        ? "This is the only admin — it can't be deleted"
-                        : undefined
+                      isMe
+                        ? "You can't delete your own account"
+                        : soleAdminGuard(user)
+                          ? "This is the only admin — it can't be deleted"
+                          : undefined
                     }
                     onClick={() => deleteUser(user)}
                   >

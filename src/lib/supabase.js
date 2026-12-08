@@ -124,6 +124,12 @@ export const config = {
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjamZ5enh0cGpkZXNranZucW9mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1MTQwODUsImV4cCI6MjEwOTA5MDA4NX0.-v1bbKgsa8mORE1Hh8-VgydcZErnAltMf95hhbrRoF8",
 };
 
+let accessToken = null;
+
+export function setAccessToken(token) {
+  accessToken = token || null;
+}
+
 export function ready() {
   return !!(config.enabled && config.url && config.anonKey);
 }
@@ -136,7 +142,7 @@ export function headers(extra) {
   return Object.assign(
     {
       apikey: config.anonKey,
-      Authorization: "Bearer " + config.anonKey,
+      Authorization: "Bearer " + (accessToken || config.anonKey),
     },
     extra || {},
   );

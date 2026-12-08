@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  createUserAccount,
   getState,
-  hashPassword,
-  notify,
   roleById,
-  saveState,
-  uid,
   validateUsername,
 } from "../../lib/auth.js";
 import { validatePhoneNumber } from "../../lib/adminGuards.js";
@@ -24,6 +21,7 @@ export default function UserModal({ flash, onClose }) {
   const [password, setPassword] = useState("");
   const [roleId, setRoleId] = useState(state.roles[0]?.id || "");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const firstRef = useRef(null);
 
   useEffect(() => {
@@ -31,7 +29,8 @@ export default function UserModal({ flash, onClose }) {
     return () => clearTimeout(timer);
   }, []);
 
-  function submit() {
+  async function submit() {
+    if (busy) return;
     setError("");
     const first = firstName.trim();
     const last = lastName.trim();
@@ -57,28 +56,20 @@ export default function UserModal({ flash, onClose }) {
       return setError("Pick a role for the new user.");
     }
 
-    const newUser = {
-      id: uid(),
+    setBusy(true);
+    const res = await createUserAccount({
+      username: name,
+      password,
       firstName: first,
       lastName: last,
-      name,
       phone: phoneValue,
-      passwordHash: hashPassword(password),
       roleId,
-    };
-    state.users.push(newUser);
-
-    const pending = saveState();
-    notify();
-    if (pending && typeof pending.catch === "function") {
-      pending.catch((err) => {
-        console.error("[settings] save failed", err);
-        flash("Save failed: " + (err && err.message ? err.message : err));
-      });
-    }
+    });
+    setBusy(false);
+    if (!res.ok) return setError(res.error);
 
     log("user.create", {
-      userId: newUser.id,
+      userId: res.id,
       username: name,
       role: (roleById(roleId) || {}).name || roleId,
     });
@@ -98,7 +89,9 @@ export default function UserModal({ flash, onClose }) {
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit}>Save</Button>
+          <Button onClick={submit} disabled={busy}>
+            Save
+          </Button>
         </>
       }
     >

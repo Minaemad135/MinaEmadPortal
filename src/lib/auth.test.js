@@ -1,20 +1,28 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@supabase/supabase-js", async () => {
+  const { getSupabaseMock } = await import("../test/supabaseMock.js");
+  const mock = getSupabaseMock();
+  return { createClient: () => mock.client };
+});
+
 import {
   ALL_PERMS,
   PRESETS,
-  hashPassword,
+  adminCount,
+  can,
+  currentUser,
+  login,
+  logout,
   normalizePerms,
   permsFor,
   permsFromKeys,
+  ready,
   validateUsername,
 } from "./auth.js";
+import { getSupabaseMock } from "../test/supabaseMock.js";
 
 describe("auth permission helpers", () => {
-  it("hashes passwords deterministically", () => {
-    expect(hashPassword("secret")).toBe(hashPassword("secret"));
-    expect(hashPassword("secret")).not.toBe(hashPassword("other"));
-  });
-
   it("gives admins every permission", () => {
     const perms = permsFor("admin");
     expect(ALL_PERMS.every((key) => perms[key])).toBe(true);
@@ -51,5 +59,37 @@ describe("auth permission helpers", () => {
     expect(validateUsername("has space")).toBeTruthy();
     expect(validateUsername("bad!char")).toBeTruthy();
     expect(validateUsername("toolongname1")).toBeTruthy();
+  });
+});
+
+describe("auth session", () => {
+  it("signs in, exposes the profile and signs out", async () => {
+    const mock = getSupabaseMock();
+    mock.db.roles[0].perms = Object.fromEntries(
+      ALL_PERMS.map((key) => [key, true]),
+    );
+
+    await ready();
+    expect(currentUser()).toBeNull();
+
+    const res = await login("mina", "test1234");
+    expect(res.ok).toBe(true);
+    expect(currentUser().name).toBe("mina");
+    expect(can("viewHome")).toBe(true);
+    expect(adminCount()).toBe(1);
+
+    logout();
+    expect(currentUser()).toBeNull();
+  });
+
+  it("rejects a wrong password", async () => {
+    const res = await login("mina", "wrong-password");
+    expect(res.ok).toBe(false);
+    expect(currentUser()).toBeNull();
+  });
+
+  it("rejects an unknown username", async () => {
+    const res = await login("nobody", "test1234");
+    expect(res.ok).toBe(false);
   });
 });

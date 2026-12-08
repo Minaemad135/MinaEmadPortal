@@ -1,4 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@supabase/supabase-js", async () => {
+  const { getSupabaseMock } = await import("../test/supabaseMock.js");
+  const mock = getSupabaseMock();
+  return { createClient: () => mock.client };
+});
+
 import { ALL_PERMS, getState, permsFromKeys } from "./auth.js";
 import {
   fallbackRoleFor,

@@ -1,85 +1,51 @@
-import { useEffect, useRef, useState } from "react";
-import { recoverAdmin } from "../lib/auth.js";
+import { useState } from "react";
+import { logout, recoverAdmin } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
-import useAuth from "../hooks/useAuth.js";
+import Button from "./ui/Button.jsx";
 
-export default function RecoveryScreen() {
-  const auth = useAuth();
-  const [userId, setUserId] = useState(auth.users[0]?.id || "");
-  const [password, setPassword] = useState("");
+export default function RecoveryScreen({ user }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const passInput = useRef(null);
 
-  useEffect(() => {
-    const t = setTimeout(() => passInput.current?.focus(), 50);
-    return () => clearTimeout(t);
-  }, []);
+  const adminExists = error.includes("admin already exists");
 
-  async function onSubmit(e) {
-    e.preventDefault();
-    if (busy) return;
+  async function restore() {
     setBusy(true);
     setError("");
-    const res = await recoverAdmin(userId, password);
+    const res = await recoverAdmin();
     setBusy(false);
     if (!res.ok) {
       setError(res.error);
-      setPassword("");
-      passInput.current?.focus();
-      log("auth.recoveryFailed", {
-        username: auth.users.find((u) => u.id === userId)?.name,
-        msg: res.error,
-      });
+      log("auth.recoveryFailed", { msg: res.error });
       return;
     }
     log("auth.adminRecovery", {
-      username: res.user.name,
-      userId: res.user.id,
+      username: res.user ? res.user.name : null,
+      userId: res.user ? res.user.id : null,
     });
   }
 
   return (
     <div className="auth-overlay" id="authRecovery">
-      <form className="auth-card" id="recoveryForm" onSubmit={onSubmit}>
+      <div className="auth-card auth-card-static">
         <div className="auth-logo">!</div>
-        <h2>No admin account</h2>
+        <h2>{adminExists ? "Admin already exists" : "No role assigned"}</h2>
         <p className="auth-sub">
-          Every account has been demoted, so nobody can manage users any more.
-          Pick an account, enter its password, and it will be given full admin
-          access.
+          Signed in as <strong>{user ? user.name : "unknown"}</strong>.{" "}
+          {adminExists
+            ? "Another account already has admin access. Sign out and sign in with that account instead."
+            : "Your account has no role yet. If you are setting this up (or the admin account was lost), you can claim full admin access below."}
         </p>
-
-        <label className="auth-field">
-          <span>Account</span>
-          <select value={userId} onChange={(e) => setUserId(e.target.value)}>
-            {auth.users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="auth-field">
-          <span>Password</span>
-          <input
-            ref={passInput}
-            type="password"
-            autoComplete="current-password"
-            placeholder="••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
-
         <p className="auth-error">{error}</p>
-
-        <button className="btn auth-submit" type="submit" disabled={busy}>
-          Restore admin access
-        </button>
-      </form>
+        {!adminExists && (
+          <Button className="auth-submit" onClick={restore} disabled={busy}>
+            Restore admin access
+          </Button>
+        )}
+        <Button variant="ghost" onClick={() => logout()}>
+          Sign out
+        </Button>
+      </div>
     </div>
   );
 }

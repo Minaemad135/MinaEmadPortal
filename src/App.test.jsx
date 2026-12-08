@@ -1,8 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@supabase/supabase-js", async () => {
+  const { getSupabaseMock } = await import("./test/supabaseMock.js");
+  const mock = getSupabaseMock();
+  return { createClient: () => mock.client };
+});
+
 import App from "./App.jsx";
-import { createMockSupabase } from "./test/mockSupabase.js";
+import { ALL_PERMS } from "./lib/auth.js";
+import { getSupabaseMock } from "./test/supabaseMock.js";
+import { createMockFetch } from "./test/fetchMock.js";
 
 function renderApp() {
   return render(
@@ -23,9 +32,13 @@ async function signIn() {
 
 describe("App", () => {
   it("signs in, navigates pages and manages tasks", async () => {
-    const { db } = createMockSupabase();
-    renderApp();
+    const auth = getSupabaseMock();
+    auth.db.roles[0].perms = Object.fromEntries(
+      ALL_PERMS.map((key) => [key, true]),
+    );
+    const rest = createMockFetch();
 
+    renderApp();
     await signIn();
     expect(await screen.findByText(/Hi, I'm/)).toBeInTheDocument();
 
@@ -40,7 +53,7 @@ describe("App", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(await screen.findByText("new task")).toBeInTheDocument();
-    expect(db.todos.some((todo) => todo.text === "new task")).toBe(true);
+    expect(rest.db.todos.some((todo) => todo.text === "new task")).toBe(true);
 
     fireEvent.click(screen.getByRole("link", { name: "Points" }));
     expect(

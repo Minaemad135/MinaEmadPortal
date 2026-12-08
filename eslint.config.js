@@ -41,6 +41,7 @@ export default [
           argsIgnorePattern: "^_",
           varsIgnorePattern: "^_",
           caughtErrors: "none",
+          ignoreRestSiblings: true,
         },
       ],
     },

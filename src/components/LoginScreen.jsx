@@ -1,27 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { createFirstAdmin, login } from "../lib/auth.js";
+import { login } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
-import useAuth from "../hooks/useAuth.js";
+import Button from "./ui/Button.jsx";
 
-export default function LoginScreen({ first, offline }) {
-  const auth = useAuth();
+export default function LoginScreen({ offline }) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const nameInput = useRef(null);
   const passInput = useRef(null);
 
   useEffect(() => {
-    const t = setTimeout(() => nameInput.current?.focus(), 50);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => nameInput.current?.focus(), 50);
+    return () => clearTimeout(timer);
   }, []);
 
   function fail(msg) {
     setError(msg);
     setPassword("");
-    setConfirm("");
     passInput.current?.focus();
     log("auth.loginFailed", { msg, username: name.trim() });
   }
@@ -31,17 +28,15 @@ export default function LoginScreen({ first, offline }) {
     if (busy) return;
     setBusy(true);
     setError("");
-    const res = first
-      ? await createFirstAdmin(name, password, confirm)
-      : await login(name, password);
+    const res = await login(name, password);
     setBusy(false);
     if (!res.ok) {
       fail(res.error);
       return;
     }
-    log(first ? "auth.firstAdminCreated" : "auth.login", {
-      username: res.user.name,
-      userId: res.user.id,
+    log("auth.login", {
+      username: res.user ? res.user.name : name.trim(),
+      userId: res.user ? res.user.id : null,
     });
   }
 
@@ -49,13 +44,11 @@ export default function LoginScreen({ first, offline }) {
     <div className="auth-overlay" id="authOverlay">
       <form className="auth-card" id="authForm" onSubmit={onSubmit}>
         <div className="auth-logo">M</div>
-        <h2>{first ? "Create the first admin" : "Sign in"}</h2>
+        <h2>Sign in</h2>
         <p className="auth-sub">
-          {first
-            ? "This account gets every permission."
-            : offline
-              ? "Could not reach the server — signing in with saved accounts."
-              : ""}
+          {offline
+            ? "Could not reach the server — you can sign in once it is back."
+            : ""}
         </p>
 
         <label className="auth-field">
@@ -76,7 +69,7 @@ export default function LoginScreen({ first, offline }) {
           <input
             ref={passInput}
             type="password"
-            autoComplete={first ? "new-password" : "current-password"}
+            autoComplete="current-password"
             placeholder="••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -84,44 +77,11 @@ export default function LoginScreen({ first, offline }) {
           />
         </label>
 
-        {first && (
-          <label className="auth-field">
-            <span>Confirm password</span>
-            <input
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              required
-            />
-          </label>
-        )}
-
         <p className="auth-error">{error}</p>
 
-        <button className="btn auth-submit" type="submit" disabled={busy}>
-          {first ? "Create admin" : "Sign in"}
-        </button>
-
-        {!first && auth.users.length > 0 && (
-          <div className="auth-accounts">
-            <span>Accounts:</span>
-            {auth.users.map((u) => (
-              <button
-                key={u.id}
-                type="button"
-                className="auth-account"
-                onClick={() => {
-                  setName(u.name);
-                  passInput.current?.focus();
-                }}
-              >
-                {u.name}
-              </button>
-            ))}
-          </div>
-        )}
+        <Button type="submit" className="auth-submit" disabled={busy}>
+          Sign in
+        </Button>
       </form>
     </div>
   );

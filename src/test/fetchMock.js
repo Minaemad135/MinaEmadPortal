@@ -1,17 +1,5 @@
-import { ALL_PERMS, hashPassword } from "../lib/auth.js";
-
-export function createMockSupabase(overrides = {}) {
-  const adminPerms = Object.fromEntries(ALL_PERMS.map((key) => [key, true]));
+export function createMockFetch(overrides = {}) {
   const db = {
-    roles: [{ id: "r1", name: "Admin", perms: adminPerms }],
-    users: [
-      {
-        id: "u1",
-        name: "mina",
-        password_hash: hashPassword("test1234"),
-        role_id: "r1",
-      },
-    ],
     classes: [
       {
         id: "c1",
@@ -66,6 +54,12 @@ export function createMockSupabase(overrides = {}) {
         else db[table].push(row);
       });
       return ok(rows);
+    }
+    if (method === "PATCH") {
+      const id = decodeURIComponent(u.match(/id=eq\.([^&]+)/)[1]);
+      const row = db[table].find((x) => x.id === id);
+      if (row) Object.assign(row, JSON.parse(opts.body));
+      return ok("");
     }
     if (method === "DELETE") {
       const ids = decodeURIComponent(u.match(/id=in\.\(([^)]+)\)/)[1]).split(

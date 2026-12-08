@@ -1,11 +1,13 @@
-/* ---------- Auth: users, roles & permissions ---------- */
+/* ---------- Auth: Supabase Auth + profiles & permissions ---------- */
 
-import { supabase as SB } from "./supabase.js";
+import { supabase as SB } from "./supabaseClient.js";
+import { setAccessToken } from "./supabase.js";
 import { createStore } from "./createStore.js";
 
-const SESSION_KEY = "mina.session";
-const LEGACY_KEY = "mina.users";
-const CACHE_KEY = "mina.cache";
+const EMAIL_DOMAIN = "mina.local";
+
+const emailFor = (username) =>
+  `${String(username).trim().toLowerCase()}@${EMAIL_DOMAIN}`;
 
 const PERM_GROUPS = [
   {
@@ -79,12 +81,6 @@ const PAGE_PERM = {
   logs: "viewLogs",
 };
 
-function hashPassword(text) {
-  let h = 5381;
-  for (let i = 0; i < text.length; i++) h = ((h << 5) + h) ^ text.charCodeAt(i);
-  return (h >>> 0).toString(16) + "-" + text.length.toString(16);
-}
-
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
@@ -132,76 +128,6 @@ function defaultRoles() {
   return [{ id: uid(), name: "Admin", perms: permsFromKeys(PRESETS.admin) }];
 }
 
-function normalizeLegacy(raw) {
-  if (!raw || !Array.isArray(raw.users)) return null;
-
-  let roles =
-    Array.isArray(raw.roles) && raw.roles.length
-      ? raw.roles.map((r) => ({
-          id: r.id || uid(),
-          name: r.name || "Role",
-          perms: migratePerms(r.perms),
-        }))
-      : defaultRoles();
-
-  const users = raw.users.map((u) => {
-    const base = {
-      id: u.id || uid(),
-      name: u.name || "User",
-      passwordHash: u.passwordHash || "",
-      ...(u.firstName ? { firstName: u.firstName } : {}),
-      ...(u.lastName ? { lastName: u.lastName } : {}),
-      ...(u.phone ? { phone: u.phone } : {}),
-    };
-
-    if (u.roleId) return { ...base, roleId: u.roleId };
-
-    if (u.role === "admin" || u.role === "student") {
-      return { ...base, roleId: u.role };
-    }
-
-    const role = {
-      id: uid(),
-      name: `${base.name} (custom)`,
-      perms: migratePerms(u.perms),
-    };
-    roles.push(role);
-    return { ...base, roleId: role.id };
-  });
-
-  users.forEach((u) => {
-    if (!roles.some((r) => r.id === u.roleId)) u.roleId = roles[0].id;
-  });
-  if (!roles.length) roles = defaultRoles();
-
-  return { users, roles, currentUserId: raw.currentUserId || null };
-}
-
-function readLegacy() {
-  try {
-    return normalizeLegacy(JSON.parse(localStorage.getItem(LEGACY_KEY)));
-  } catch (e) {
-    return null;
-  }
-}
-
-function saveSession(userId) {
-  try {
-    if (userId) localStorage.setItem(SESSION_KEY, userId);
-    else localStorage.removeItem(SESSION_KEY);
-  } catch (e) {
-    /* ignore */
-  }
-}
-
-function readSession() {
-  try {
-    return localStorage.getItem(SESSION_KEY) || null;
-  } catch (e) {
-    return null;
-  }
-}
-
 function normalizeRoleRow(r) {
   return {
     id: r.id,
@@ -210,22 +136,20 @@ function normalizeRoleRow(r) {
   };
 }
 
-function normalizeUserRow(u) {
-  const base = {
-    id: u.id,
-    name: u.name || "User",
-    passwordHash: u.password_hash || "",
-    ...(u.first_name ? { firstName: u.first_name } : {}),
-    ...(u.last_name ? { lastName: u.last_name } : {}),
-    ...(u.phone ? { phone: u.phone } : {}),
+function normalizeProfileRow(p) {
+  return {
+    id: p.id,
+    name: p.username || "User",
+    firstName: p.first_name || "",
+    lastName: p.last_name || "",
+    phone: p.phone || "",
+    roleId: p.role_id || null,
   };
-  if (u.role_id) return { ...base, roleId: u.role_id };
-  return base;
 }
 
 export const authStore = createStore({
   users: [],
-  roles: defaultRoles(),
+  roles: [],
   currentUserId: null,
 });
 
@@ -253,167 +177,72 @@ function snapshot() {
   };
 }
 
-function emptyStore() {
-  return { users: [], roles: defaultRoles(), currentUserId: null };
+SB.auth.onAuthStateChange((_event, session) => {
+  setAccessToken(session ? session.access_token : null);
+});
+
+function applyProfiles(profileRows, roleRows, userId) {
+  let roles = (roleRows || []).map(normalizeRoleRow);
+  if (!roles.length) roles = defaultRoles();
+  const users = (profileRows || []).map(normalizeProfileRow);
+  authStore.set({ users, roles, currentUserId: userId || null });
+  loadState = "ok";
 }
 
-function readCache() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(CACHE_KEY));
-    if (!raw || !Array.isArray(raw.users) || !raw.users.length) return null;
-    const cached = normalizeLegacy(raw);
-    if (cached && cached.users.length) return cached;
-  } catch (e) {
-    /* ignore */
-  }
-  return null;
-}
-
-function writeCache() {
-  if (!store().users.length) return;
-  try {
-    localStorage.setItem(
-      CACHE_KEY,
-      JSON.stringify({ users: store().users, roles: store().roles }),
-    );
-  } catch (e) {
-    /* ignore */
-  }
-}
-
-function applySession() {
-  const sid = readSession();
-  store().currentUserId =
-    sid && store().users.some((u) => u.id === sid) ? sid : null;
-  if (store().currentUserId) saveSession(store().currentUserId);
-}
-
-function migrateLegacyToSupabase(legacy) {
-  const roleIds = new Set(store().roles.map((r) => r.id));
-  legacy.roles.forEach((r) => {
-    if (!roleIds.has(r.id)) {
-      store().roles.push(r);
-      roleIds.add(r.id);
-    }
-  });
-  store().users = legacy.users;
-  store().users.forEach((u) => {
-    if (!store().roles.some((r) => r.id === u.roleId))
-      u.roleId = store().roles[0].id;
-  });
-  if (legacy.currentUserId) {
-    store().currentUserId = legacy.currentUserId;
-    saveSession(legacy.currentUserId);
-  }
-  if (!SB.ready()) return Promise.resolve(store());
-  return saveState().then(
-    function () {
-      try {
-        localStorage.removeItem(LEGACY_KEY);
-      } catch (e) {}
-      console.info(
-        "[MinaAuth] Migrated users/roles from localStorage to Supabase",
-      );
-      return store();
+function loadProfile(userId) {
+  return Promise.all([
+    SB.from("profiles").select("*"),
+    SB.from("roles").select("*"),
+  ]).then(
+    ([profilesRes, rolesRes]) => {
+      const error = profilesRes.error || rolesRes.error;
+      if (error) {
+        loadState = "error";
+        console.error("[MinaAuth] Failed to load profile/roles", error);
+        return null;
+      }
+      applyProfiles(profilesRes.data, rolesRes.data, userId);
+      return null;
     },
-    function (err) {
-      console.warn(
-        "[MinaAuth] Migration to Supabase failed, using local data for this session",
-        err,
-      );
-      return store();
+    (err) => {
+      loadState = "error";
+      console.error("[MinaAuth] Failed to load profile/roles", err);
+      return null;
     },
   );
 }
 
 function hydrate() {
-  if (!SB.ready()) {
-    const legacy = readLegacy();
-    authStore.set(legacy || emptyStore());
-    applySession();
-    loadState = "ok";
-    if (!legacy)
-      console.warn("[MinaAuth] Supabase not configured — using empty store");
-    return Promise.resolve(store());
-  }
-
-  return Promise.all([SB.get("roles"), SB.get("users")]).then(
-    function (results) {
-      const roleRows = results[0] || [];
-      const userRows = results[1] || [];
-
-      let roles = roleRows.length
-        ? roleRows.map(normalizeRoleRow)
-        : defaultRoles();
-      let users = userRows.map(normalizeUserRow);
-
-      users.forEach((u) => {
-        if (!roles.some((r) => r.id === u.roleId)) u.roleId = roles[0].id;
-      });
-      if (!roles.length) roles = defaultRoles();
-
-      authStore.set({ users, roles, currentUserId: null });
-      applySession();
-      loadState = "ok";
-
-      if (!users.length) {
-        const legacy = readLegacy();
-        if (legacy && legacy.users.length) {
-          authStore.set({ users: [], roles: roles, currentUserId: null });
-          return migrateLegacyToSupabase(legacy);
-        }
+  return SB.auth.getSession().then(
+    ({ data }) => {
+      const session = data ? data.session : null;
+      setAccessToken(session ? session.access_token : null);
+      if (!session) {
+        loadState = "ok";
+        return null;
       }
-
-      try {
-        localStorage.removeItem(LEGACY_KEY);
-      } catch (e) {}
-
-      writeCache();
-      return store();
+      return loadProfile(session.user.id);
     },
-    function (err) {
+    (err) => {
       loadState = "error";
-      console.error(
-        "[MinaAuth] Failed to load users/roles from Supabase " +
-          "(did you run the roles/users SQL?)",
-        err,
-      );
-      const cache = readCache();
-      if (cache) {
-        console.warn("[MinaAuth] Offline — using cached users/roles");
-        authStore.set(cache);
-        applySession();
-        return store();
-      }
-      const legacy = readLegacy();
-      if (legacy) {
-        console.warn("[MinaAuth] Falling back to localStorage data");
-        authStore.set(legacy);
-        applySession();
-        return store();
-      }
-      authStore.set(emptyStore());
-      applySession();
-      return store();
+      console.error("[MinaAuth] Could not read the session", err);
+      return null;
     },
   );
 }
 
 function ready() {
   if (!readyPromise) {
-    readyPromise = hydrate().then(
-      function () {
-        emit();
-        return true;
-      },
-      function (err) {
-        console.error("[MinaAuth] hydrate failed", err);
-        emit();
-        return false;
-      },
-    );
+    readyPromise = hydrate().finally(emit);
   }
   return readyPromise;
+}
+
+function refresh() {
+  readyPromise = null;
+  loadState = "loading";
+  emit();
+  return ready();
 }
 
 const currentUser = () =>
@@ -445,62 +274,48 @@ function getState() {
 }
 
 function saveState() {
-  if (!SB.ready()) {
-    return Promise.reject(new Error("Supabase is not configured"));
-  }
-
   const roleRows = store().roles.map((r) => ({
     id: r.id,
     name: r.name,
     perms: r.perms || {},
   }));
-  const userRows = store().users.map((u) => ({
-    id: u.id,
-    name: u.name,
-    password_hash: u.passwordHash || "",
-    role_id: u.roleId || null,
-    first_name: u.firstName || null,
-    last_name: u.lastName || null,
-    phone: u.phone || null,
-  }));
+  const profileUpdates = store().users.map((u) =>
+    SB.from("profiles")
+      .update({
+        username: u.name,
+        role_id: u.roleId || null,
+        first_name: u.firstName || null,
+        last_name: u.lastName || null,
+        phone: u.phone || null,
+      })
+      .eq("id", u.id),
+  );
 
-  const tasks = [];
-  if (roleRows.length) tasks.push(SB.upsert("roles", roleRows));
-  if (userRows.length) tasks.push(SB.upsert("users", userRows));
+  const rolesTask = roleRows.length
+    ? SB.from("roles").upsert(roleRows)
+    : Promise.resolve({ error: null });
 
-  return Promise.all(tasks).then(function () {
-    writeCache();
-    return Promise.all([
-      SB.get("roles").catch(function () {
-        return null;
-      }),
-      SB.get("users").catch(function () {
-        return null;
-      }),
-    ]).then(function (db) {
-      const dels = [];
-      const dbRoles = db[0];
-      const dbUsers = db[1];
-      if (Array.isArray(dbRoles)) {
+  return Promise.all([rolesTask, ...profileUpdates]).then((results) => {
+    const failed = results.find((r) => r && r.error);
+    if (failed) throw failed.error;
+    return SB.from("roles")
+      .select("id")
+      .then(({ data, error }) => {
+        if (error) throw error;
         const keep = new Set(store().roles.map((r) => r.id));
-        const dead = dbRoles.filter((r) => !keep.has(r.id)).map((r) => r.id);
-        if (dead.length) dels.push(SB.del("roles", dead));
-      }
-      if (Array.isArray(dbUsers)) {
-        const keep = new Set(store().users.map((u) => u.id));
-        const dead = dbUsers.filter((u) => !keep.has(u.id)).map((u) => u.id);
-        if (dead.length) dels.push(SB.del("users", dead));
-      }
-      return Promise.all(dels);
-    });
+        const dead = (data || [])
+          .filter((r) => !keep.has(r.id))
+          .map((r) => r.id);
+        if (!dead.length) return null;
+        return SB.from("roles")
+          .delete()
+          .in("id", dead)
+          .then(({ error: delError }) => {
+            if (delError) throw delError;
+            return null;
+          });
+      });
   });
-}
-
-function refresh() {
-  readyPromise = null;
-  loadState = "loading";
-  emit();
-  return ready();
 }
 
 function validateUsername(name) {
@@ -513,126 +328,170 @@ function validateUsername(name) {
   return null;
 }
 
-function createFirstAdmin(name, password, confirm) {
-  const rawName = (name || "").trim();
-  const nameErr = validateUsername(rawName);
-  if (nameErr) return Promise.resolve({ ok: false, error: nameErr });
-  if (password.length < 4)
-    return Promise.resolve({
-      ok: false,
-      error: "Password must be at least 4 characters.",
-    });
-  if (password !== confirm)
-    return Promise.resolve({ ok: false, error: "Passwords do not match." });
-
-  let adminRole =
-    store().roles.find((r) => isAdminPerms(r.perms)) ||
-    store().roles.find((r) => r.name === "Admin");
-  if (!adminRole) {
-    adminRole = { id: uid(), name: "Admin", perms: permsFromKeys(ALL_PERMS) };
-    store().roles.unshift(adminRole);
-  }
-  const user = {
-    id: uid(),
-    name: rawName,
-    passwordHash: hashPassword(password),
-    roleId: adminRole.id,
-  };
-  store().users.push(user);
-  store().currentUserId = user.id;
-  saveSession(user.id);
-  emit();
-  return saveState().then(
-    () => ({ ok: true, user }),
-    (err) => ({
-      ok: false,
-      error:
-        "Could not save to Supabase: " +
-        (err && err.message ? err.message : err),
-    }),
-  );
-}
+const NETWORK_ERROR = "Could not reach the server. Try again.";
 
 function login(name, password) {
   const rawName = (name || "").trim();
   const nameErr = validateUsername(rawName);
   if (nameErr) return Promise.resolve({ ok: false, error: nameErr });
-  if (password.length < 4)
+  if (password.length < 4) {
     return Promise.resolve({
       ok: false,
       error: "Password must be at least 4 characters.",
     });
+  }
 
-  const user = store().users.find(
-    (u) => u.name.toLowerCase() === rawName.toLowerCase(),
-  );
-  if (!user)
+  return SB.auth
+    .signInWithPassword({ email: emailFor(rawName), password })
+    .then(
+      ({ data, error }) => {
+        if (error) return { ok: false, error: "Wrong username or password." };
+        setAccessToken(data.session ? data.session.access_token : null);
+        return loadProfile(data.user.id).then(() => ({
+          ok: true,
+          user: currentUser(),
+        }));
+      },
+      () => ({ ok: false, error: NETWORK_ERROR }),
+    );
+}
+
+function createFirstAdmin(name, password, confirm) {
+  const rawName = (name || "").trim();
+  const nameErr = validateUsername(rawName);
+  if (nameErr) return Promise.resolve({ ok: false, error: nameErr });
+  if (password.length < 4) {
     return Promise.resolve({
       ok: false,
-      error: `No account named "${rawName}".`,
+      error: "Password must be at least 4 characters.",
     });
-  if (user.passwordHash !== hashPassword(password))
-    return Promise.resolve({ ok: false, error: "Wrong password." });
+  }
+  if (password !== confirm) {
+    return Promise.resolve({ ok: false, error: "Passwords do not match." });
+  }
 
-  store().currentUserId = user.id;
-  saveSession(user.id);
-  emit();
-  return Promise.resolve({ ok: true, user });
+  return SB.auth
+    .signUp({
+      email: emailFor(rawName),
+      password,
+      options: { data: { username: rawName } },
+    })
+    .then(
+      ({ data, error }) => {
+        if (error) return { ok: false, error: error.message };
+        if (!data.session) {
+          return {
+            ok: false,
+            error:
+              'Email confirmation is enabled in Supabase. Disable "Confirm email" in Auth settings, then try again.',
+          };
+        }
+        setAccessToken(data.session.access_token);
+        return SB.rpc("bootstrap_admin", {
+          role_name: "Admin",
+          role_perms: permsFromKeys(ALL_PERMS),
+        }).then(({ error: rpcError }) => {
+          if (rpcError) {
+            return {
+              ok: false,
+              error: "Could not grant admin access: " + rpcError.message,
+            };
+          }
+          return loadProfile(data.user.id).then(() => ({
+            ok: true,
+            user: currentUser(),
+          }));
+        });
+      },
+      () => ({ ok: false, error: NETWORK_ERROR }),
+    );
+}
+
+function recoverAdmin() {
+  return SB.rpc("bootstrap_admin", {
+    role_name: "Admin",
+    role_perms: permsFromKeys(ALL_PERMS),
+  }).then(
+    ({ error }) => {
+      if (error) return { ok: false, error: error.message };
+      return loadProfile(store().currentUserId).then(() => ({
+        ok: true,
+        user: currentUser(),
+      }));
+    },
+    () => ({ ok: false, error: NETWORK_ERROR }),
+  );
 }
 
 function logout() {
   const user = currentUser();
-  store().currentUserId = null;
-  saveSession(null);
-  emit();
+  SB.auth.signOut().catch(() => {});
+  setAccessToken(null);
+  authStore.set({ users: [], roles: [], currentUserId: null });
   return user;
 }
 
-function ensureFullAdminRole() {
-  const full = store().roles.find((r) => isAdminPerms(r.perms));
-  if (full) return full;
-  let name = "Admin";
-  if (store().roles.some((r) => r.name.toLowerCase() === name.toLowerCase()))
-    name = "Admin (restored)";
-  const role = { id: uid(), name, perms: permsFromKeys(ALL_PERMS) };
-  store().roles.push(role);
-  return role;
+async function invokeAdminUsers(payload) {
+  const { data, error } = await SB.functions.invoke("admin-users", {
+    body: payload,
+  });
+  if (error) {
+    let message = error.message || "Request failed.";
+    if (error.name === "FunctionsFetchError") {
+      message =
+        "Could not reach the admin-users function. Make sure it is deployed (supabase functions deploy admin-users --no-verify-jwt) and try again.";
+    } else if (error.name === "FunctionsRelayError") {
+      message =
+        "The admin-users function relay failed. Check the Supabase project URL and region.";
+    }
+    if (error.context && typeof error.context.json === "function") {
+      try {
+        const body = await error.context.json();
+        if (body && body.error) message = body.error;
+      } catch (e) {
+        /* keep the mapped message */
+      }
+    }
+    return { ok: false, error: message };
+  }
+  if (data && data.error) return { ok: false, error: data.error };
+  return { ok: true, data };
 }
 
-function recoverAdmin(userId, password) {
-  const user = store().users.find((u) => u.id === userId);
-  if (!user) return Promise.resolve({ ok: false, error: "Pick an account." });
-  if (password.length < 4)
-    return Promise.resolve({
-      ok: false,
-      error: "Password must be at least 4 characters.",
+function createUserAccount(fields) {
+  return invokeAdminUsers({ action: "create", ...fields }).then((res) => {
+    if (!res.ok) return res;
+    return loadProfile(store().currentUserId).then(() => ({
+      ok: true,
+      id: res.data.id,
+    }));
+  });
+}
+
+function updateUserAccount(fields) {
+  return invokeAdminUsers({ action: "update", ...fields }).then((res) => {
+    if (!res.ok) return res;
+    return loadProfile(store().currentUserId).then(() => ({ ok: true }));
+  });
+}
+
+function updateUserPassword(userId, password) {
+  return invokeAdminUsers({ action: "password", userId, password });
+}
+
+function deleteUserAccount(userId) {
+  return invokeAdminUsers({ action: "delete", userId }).then((res) => {
+    if (!res.ok) return res;
+    authStore.set({
+      ...store(),
+      users: store().users.filter((u) => u.id !== userId),
     });
-  if (user.passwordHash !== hashPassword(password))
-    return Promise.resolve({ ok: false, error: "Wrong password." });
-
-  const role = ensureFullAdminRole();
-  user.roleId = role.id;
-  store().currentUserId = user.id;
-  saveSession(user.id);
-  emit();
-  return saveState().then(
-    () => ({ ok: true, user }),
-    (err) => ({
-      ok: false,
-      error:
-        "Could not save to Supabase: " +
-        (err && err.message ? err.message : err),
-    }),
-  );
-}
-
-const bootCache = readCache();
-if (bootCache) {
-  authStore.set(bootCache);
-  applySession();
+    return { ok: true };
+  });
 }
 
 export {
+  EMAIL_DOMAIN,
   PERM_GROUPS,
   ALL_PERMS,
   PRESETS,
@@ -645,7 +504,6 @@ export {
   isAdminPerms,
   isAdminUser,
   adminCount,
-  hashPassword,
   permsFor,
   normalizePerms,
   permsFromKeys,
@@ -659,6 +517,10 @@ export {
   logout,
   createFirstAdmin,
   recoverAdmin,
+  createUserAccount,
+  updateUserAccount,
+  updateUserPassword,
+  deleteUserAccount,
   subscribe,
   snapshot,
   validateUsername,

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { adminCount, ready } from "../lib/auth.js";
+import { ready } from "../lib/auth.js";
 import useAuth from "../hooks/useAuth.js";
 import LoginScreen from "./LoginScreen.jsx";
 import RecoveryScreen from "./RecoveryScreen.jsx";
@@ -47,14 +47,10 @@ export default function AuthGate({ children }) {
   }
 
   if (!auth.user) {
-    if (auth.hasUsers && adminCount() === 0) return <RecoveryScreen />;
-    return (
-      <LoginScreen
-        first={!auth.hasUsers}
-        offline={auth.loadState === "error"}
-      />
-    );
+    return <LoginScreen offline={auth.loadState === "error"} />;
   }
+
+  if (auth.hasUsers && !auth.role) return <RecoveryScreen user={auth.user} />;
 
   return children;
 }
