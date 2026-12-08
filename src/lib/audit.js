@@ -52,7 +52,11 @@ function sendToSupabase(entry) {
           res
             .text()
             .then(function (t) {
-              console.warn("[MinaAudit] Supabase insert failed:", res.status, t);
+              console.warn(
+                "[MinaAudit] Supabase insert failed:",
+                res.status,
+                t,
+              );
             })
             .catch(function () {});
         }
@@ -163,7 +167,12 @@ function testConnection() {
           try {
             msg = JSON.parse(t).message || t;
           } catch (e) {}
-          return { ok: false, step: "insert", status: res.status, message: msg };
+          return {
+            ok: false,
+            step: "insert",
+            status: res.status,
+            message: msg,
+          };
         });
       }
       return fetch(SB.rest(TABLE) + "?id=eq." + id + "&select=id", {

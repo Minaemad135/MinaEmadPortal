@@ -21,9 +21,7 @@ import {
 import Stat from "../ui/Stat.jsx";
 
 function Badge({ status }) {
-  return (
-    <span className={`badge badge--${status.key}`}>{status.label}</span>
-  );
+  return <span className={`badge badge--${status.key}`}>{status.label}</span>;
 }
 
 function Legend({ items }) {
@@ -83,7 +81,9 @@ export default function ReportsTab({
     from && to ? `${fullDate(from)} → ${fullDate(to)}` : "no dates selected",
   ];
   if (uptoToday - days.length > 0) {
-    summaryParts.push(`${uptoToday - days.length} day(s) left out of the range`);
+    summaryParts.push(
+      `${uptoToday - days.length} day(s) left out of the range`,
+    );
   }
   summaryParts.push("unmarked days count as absent");
 
@@ -105,7 +105,9 @@ export default function ReportsTab({
 
   const ranked = stRows
     .slice()
-    .sort((a, b) => b.pct - a.pct || a.student.name.localeCompare(b.student.name));
+    .sort(
+      (a, b) => b.pct - a.pct || a.student.name.localeCompare(b.student.name),
+    );
 
   const buckets = Array.from({ length: 7 }, () => ({ sum: 0, n: 0 }));
   dayRows.forEach((d) => {
@@ -191,7 +193,11 @@ export default function ReportsTab({
                 onChange={(e) => onRange(range.from || "", e.target.value, "")}
               />
             </label>
-            <div className="range-presets" role="group" aria-label="Quick ranges">
+            <div
+              className="range-presets"
+              role="group"
+              aria-label="Quick ranges"
+            >
               {[
                 ["week", "This week"],
                 ["lastweek", "Last week"],
@@ -234,12 +240,20 @@ export default function ReportsTab({
         <Stat
           label="Best day"
           value={best ? `${Math.round(best.pct)}%` : "—"}
-          note={best ? `${dayMonth(best.iso)} · ${best.present}/${best.total}` : "no data"}
+          note={
+            best
+              ? `${dayMonth(best.iso)} · ${best.present}/${best.total}`
+              : "no data"
+          }
         />
         <Stat
           label="Worst day"
           value={worst ? `${Math.round(worst.pct)}%` : "—"}
-          note={worst ? `${dayMonth(worst.iso)} · ${worst.present}/${worst.total}` : "no data"}
+          note={
+            worst
+              ? `${dayMonth(worst.iso)} · ${worst.present}/${worst.total}`
+              : "no data"
+          }
         />
         <Stat
           label="Students at risk"
@@ -516,7 +530,10 @@ export default function ReportsTab({
             items={[
               { label: "Present", className: "swatch--present" },
               { label: "Absent", className: "swatch--absent" },
-              { label: "Not marked (counts as absent)", className: "swatch--none" },
+              {
+                label: "Not marked (counts as absent)",
+                className: "swatch--none",
+              },
             ]}
           />
         </div>

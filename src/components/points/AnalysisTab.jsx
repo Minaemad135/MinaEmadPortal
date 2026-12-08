@@ -33,7 +33,11 @@ export default function AnalysisTab({
   const entries = [];
   selectionGroups.forEach((group) => {
     group.students.forEach((student) => {
-      entries.push({ group, student, score: scoreFor(scores, group.id, student.id) });
+      entries.push({
+        group,
+        student,
+        score: scoreFor(scores, group.id, student.id),
+      });
     });
   });
 
@@ -70,7 +74,9 @@ export default function AnalysisTab({
         top,
       };
     })
-    .sort((a, b) => b.total - a.total || a.group.name.localeCompare(b.group.name));
+    .sort(
+      (a, b) => b.total - a.total || a.group.name.localeCompare(b.group.name),
+    );
 
   const tierCounts = TIERS.map(
     (tier) => entries.filter((entry) => tier.test(entry.score)).length,
@@ -118,7 +124,9 @@ export default function AnalysisTab({
         <Stat
           label="Classes"
           value={String(selectionGroups.length)}
-          note={analysisGroupId === "all" ? "In the analysis" : "Current filter"}
+          note={
+            analysisGroupId === "all" ? "In the analysis" : "Current filter"
+          }
         />
         <Stat
           label="With points"
@@ -157,7 +165,10 @@ export default function AnalysisTab({
               </thead>
               <tbody>
                 {breakdown.length === 0 && (
-                  <EmptyCell columns={5} message="No classes available to analyse yet." />
+                  <EmptyCell
+                    columns={5}
+                    message="No classes available to analyse yet."
+                  />
                 )}
                 {breakdown.map((row) => (
                   <tr key={row.group.id}>
@@ -179,7 +190,9 @@ export default function AnalysisTab({
 
         <div className="analysis-card">
           <h3>Points distribution</h3>
-          <p className="analysis-sub">How students are spread across point bands.</p>
+          <p className="analysis-sub">
+            How students are spread across point bands.
+          </p>
           <div className="points-distribution">
             {entries.length === 0 ? (
               <p className="analysis-empty">No students in this selection.</p>
@@ -207,7 +220,9 @@ export default function AnalysisTab({
 
         <div className="analysis-card">
           <h3>Top performers</h3>
-          <p className="analysis-sub">The highest scores in the current selection.</p>
+          <p className="analysis-sub">
+            The highest scores in the current selection.
+          </p>
           <ol className="top-performers">
             {entries.length === 0 ? (
               <p className="analysis-empty">No students in this selection.</p>
@@ -217,7 +232,10 @@ export default function AnalysisTab({
               </p>
             ) : (
               ranked.slice(0, 3).map((entry, index) => (
-                <li className="top-performer" key={entry.group.id + entry.student.id}>
+                <li
+                  className="top-performer"
+                  key={entry.group.id + entry.student.id}
+                >
                   <span className="top-rank">{index + 1}</span>
                   <div className="top-info">
                     <span className="top-name">{entry.student.name}</span>
@@ -248,20 +266,26 @@ export default function AnalysisTab({
               </thead>
               <tbody>
                 {ranked.length === 0 && (
-                  <EmptyCell columns={5} message="No students in this selection." />
+                  <EmptyCell
+                    columns={5}
+                    message="No students in this selection."
+                  />
                 )}
                 {ranked.map((entry, index) => (
                   <tr key={entry.group.id + entry.student.id}>
                     <td>
                       <span
                         className={
-                          "analysis-rank" + (index < 3 ? " analysis-rank--top" : "")
+                          "analysis-rank" +
+                          (index < 3 ? " analysis-rank--top" : "")
                         }
                       >
                         {index + 1}
                       </span>
                     </td>
-                    <td className="analysis-student-name">{entry.student.name}</td>
+                    <td className="analysis-student-name">
+                      {entry.student.name}
+                    </td>
                     <td>{entry.group.name}</td>
                     <td>{entry.student.code || "—"}</td>
                     <td className="analysis-points">{entry.score} pts</td>

@@ -24,38 +24,43 @@ export default function DonutChart({
   const c = size / 2;
   const circ = 2 * Math.PI * r;
 
-  let offset = 0;
-  const segments = visible.map((item, index) => {
-    const len = (item.value / total) * circ;
-    const seg = (
-      <circle
-        key={index}
-        cx={c}
-        cy={c}
-        r={r}
-        fill="none"
-        strokeWidth={sw}
-        className={item.className || "ch-bar"}
-        strokeDasharray={`${len} ${circ - len}`}
-        strokeDashoffset={String(-offset)}
-        transform={`rotate(-90 ${c} ${c})`}
-      >
-        <title>{`${item.label}: ${item.value} student(s) — ${Math.round((item.value / total) * 100)}%`}</title>
-      </circle>
-    );
-    offset += len;
-    return seg;
-  });
+  const lengths = visible.map((item) => (item.value / total) * circ);
+  const offsets = lengths.map((_, i) =>
+    lengths.slice(0, i).reduce((sum, len) => sum + len, 0),
+  );
 
   return (
     <div ref={ref}>
       <div className="chart-donut">
         <svg {...svgProps(size, size, ariaLabel)}>
-          {segments}
+          {visible.map((item, index) => {
+            const len = lengths[index];
+            return (
+              <circle
+                key={index}
+                cx={c}
+                cy={c}
+                r={r}
+                fill="none"
+                strokeWidth={sw}
+                className={item.className || "ch-bar"}
+                strokeDasharray={`${len} ${circ - len}`}
+                strokeDashoffset={String(-offsets[index])}
+                transform={`rotate(-90 ${c} ${c})`}
+              >
+                <title>{`${item.label}: ${item.value} student(s) — ${Math.round((item.value / total) * 100)}%`}</title>
+              </circle>
+            );
+          })}
           <text x={c} y={c + 2} className="ch-center-value" textAnchor="middle">
             {total}
           </text>
-          <text x={c} y={c + 21} className="ch-center-label" textAnchor="middle">
+          <text
+            x={c}
+            y={c + 21}
+            className="ch-center-label"
+            textAnchor="middle"
+          >
             {centerLabel}
           </text>
         </svg>

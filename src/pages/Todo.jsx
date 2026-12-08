@@ -3,7 +3,13 @@ import { can } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
 import { supabase as SB } from "../lib/supabase.js";
 import useAuth from "../hooks/useAuth.js";
-import { Button, EmptyState, PageHeader, Skeleton, Toolbar } from "../components/ui/index.js";
+import {
+  Button,
+  EmptyState,
+  PageHeader,
+  Skeleton,
+  Toolbar,
+} from "../components/ui/index.js";
 import "../styles/todo.css";
 
 const LEGACY_KEY = "portfolio.todos";
@@ -265,39 +271,39 @@ export default function Todo() {
         <Skeleton lines={4} />
       ) : (
         <>
-      <ul className="todo-list">
-        {visible.map((todo) => (
-          <li
-            key={todo.id}
-            className={"todo-item" + (todo.done ? " done" : "")}
-          >
-            <input
-              type="checkbox"
-              checked={todo.done}
-              hidden={!canToggle}
-              onChange={() => toggleTodo(todo.id)}
-            />
-            <span className="task-text">{todo.text}</span>
-            <button
-              type="button"
-              className="delete-btn"
-              aria-label="Delete task"
-              hidden={!canDelete}
-              onClick={() => deleteTodo(todo.id)}
-            >
-              &times;
-            </button>
-          </li>
-        ))}
-      </ul>
+          <ul className="todo-list">
+            {visible.map((todo) => (
+              <li
+                key={todo.id}
+                className={"todo-item" + (todo.done ? " done" : "")}
+              >
+                <input
+                  type="checkbox"
+                  checked={todo.done}
+                  hidden={!canToggle}
+                  onChange={() => toggleTodo(todo.id)}
+                />
+                <span className="task-text">{todo.text}</span>
+                <button
+                  type="button"
+                  className="delete-btn"
+                  aria-label="Delete task"
+                  hidden={!canDelete}
+                  onClick={() => deleteTodo(todo.id)}
+                >
+                  &times;
+                </button>
+              </li>
+            ))}
+          </ul>
 
-      {visible.length === 0 && (
-        <EmptyState>
-          {todos.length
-            ? "No tasks match this filter."
-            : "No tasks yet. Add one above."}
-        </EmptyState>
-      )}
+          {visible.length === 0 && (
+            <EmptyState>
+              {todos.length
+                ? "No tasks match this filter."
+                : "No tasks yet. Add one above."}
+            </EmptyState>
+          )}
         </>
       )}
     </section>

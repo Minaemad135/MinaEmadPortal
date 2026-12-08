@@ -169,9 +169,7 @@ function save(next) {
       }
       if (Array.isArray(dbStudents)) {
         const keep = new Set(studentRows.map((s) => s.id));
-        const dead = dbStudents
-          .filter((s) => !keep.has(s.id))
-          .map((s) => s.id);
+        const dead = dbStudents.filter((s) => !keep.has(s.id)).map((s) => s.id);
         if (dead.length) {
           dels.push(SB.del("students", dead));
           dels.push(

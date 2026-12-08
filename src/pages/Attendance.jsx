@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { can } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
 import { confirmDialog } from "../lib/confirm.js";
-import { normGroup, refresh as refreshClasses, save, uid } from "../lib/classes.js";
+import {
+  normGroup,
+  refresh as refreshClasses,
+  save,
+  uid,
+} from "../lib/classes.js";
 import {
   allCodes,
   allColumns,
@@ -293,7 +298,9 @@ export default function Attendance() {
         behavior: "smooth",
       });
     }
-    wrap.querySelectorAll(".flash").forEach((el) => el.classList.remove("flash"));
+    wrap
+      .querySelectorAll(".flash")
+      .forEach((el) => el.classList.remove("flash"));
     wrap
       .querySelectorAll(
         `th[data-date="${pendingToday}"], .cell[data-date="${pendingToday}"]`,
@@ -307,7 +314,10 @@ export default function Attendance() {
 
   function exportCsv() {
     if (!canUseFilters || !group) return;
-    const cols = visibleColumns(group, { month: filterMonth, type: filterType });
+    const cols = visibleColumns(group, {
+      month: filterMonth,
+      type: filterType,
+    });
     const students = visibleStudents(group, filterStudent);
 
     if (!students.length || !cols.length) {
@@ -523,37 +533,37 @@ export default function Attendance() {
           <Skeleton lines={6} />
         ) : (
           <>
-        <div className="table-wrap" ref={tableRef}>
-          {showTable && (
-            <AttendanceTable
-              group={group}
-              cols={cols}
-              students={pageStudents}
-              today={today}
-              canEdit={canEditStudent}
-              canDelete={canDeleteStudent}
-              onCycle={cycle}
-              onEdit={setEditingId}
-              onRemove={removeStudent}
+            <div className="table-wrap" ref={tableRef}>
+              {showTable && (
+                <AttendanceTable
+                  group={group}
+                  cols={cols}
+                  students={pageStudents}
+                  today={today}
+                  canEdit={canEditStudent}
+                  canDelete={canDeleteStudent}
+                  onCycle={cycle}
+                  onEdit={setEditingId}
+                  onRemove={removeStudent}
+                />
+              )}
+            </div>
+
+            <p className="empty-state" hidden={students.length > 0}>
+              {emptyText}
+            </p>
+
+            <Pagination
+              hidden={!showTable}
+              page={currentPage}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              onPage={setPage}
+              onPageSize={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
             />
-          )}
-        </div>
-
-        <p className="empty-state" hidden={students.length > 0}>
-          {emptyText}
-        </p>
-
-        <Pagination
-          hidden={!showTable}
-          page={currentPage}
-          totalPages={totalPages}
-          pageSize={pageSize}
-          onPage={setPage}
-          onPageSize={(size) => {
-            setPageSize(size);
-            setPage(1);
-          }}
-        />
           </>
         )}
       </div>

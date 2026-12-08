@@ -1,9 +1,4 @@
-import {
-  ChartEmpty,
-  svgProps,
-  truncate,
-  useChartWidth,
-} from "./shared.jsx";
+import { ChartEmpty, svgProps, truncate, useChartWidth } from "./shared.jsx";
 
 export default function HBarChart({
   items = [],
@@ -38,7 +33,10 @@ export default function HBarChart({
           const y = padTop + i * rowH;
           const h = rowH - 9;
           const cy = y + h / 2 + 4;
-          const w = Math.max(2, (Math.max(0, Math.min(max, it.value)) / max) * barW);
+          const w = Math.max(
+            2,
+            (Math.max(0, Math.min(max, it.value)) / max) * barW,
+          );
           return (
             <g key={i}>
               <text

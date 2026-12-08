@@ -49,7 +49,7 @@ export default function Home() {
       <section id="home" className="hero">
         <div className="hero-content">
           <h1>
-            Hi, I'm <span className="accent">Mina Emad</span>
+            Hi, I&apos;m <span className="accent">Mina Emad</span>
           </h1>
           <a href="#projects" className="btn">
             See Projects

@@ -33,8 +33,19 @@ export default function PercentBarChart({
           const y = pad.t + ih - (v / 100) * ih;
           return (
             <g key={i}>
-              <line x1={pad.l} x2={W - pad.r} y1={y} y2={y} className="ch-grid" />
-              <text x={pad.l - 8} y={y + 4} className="ch-axis-label" textAnchor="end">
+              <line
+                x1={pad.l}
+                x2={W - pad.r}
+                y1={y}
+                y2={y}
+                className="ch-grid"
+              />
+              <text
+                x={pad.l - 8}
+                y={y + 4}
+                className="ch-axis-label"
+                textAnchor="end"
+              >
                 {v + "%"}
               </text>
             </g>

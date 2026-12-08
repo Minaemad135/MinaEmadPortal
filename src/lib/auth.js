@@ -81,8 +81,7 @@ const PAGE_PERM = {
 
 function hashPassword(text) {
   let h = 5381;
-  for (let i = 0; i < text.length; i++)
-    h = ((h << 5) + h) ^ text.charCodeAt(i);
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h) ^ text.charCodeAt(i);
   return (h >>> 0).toString(16) + "-" + text.length.toString(16);
 }
 
@@ -120,10 +119,7 @@ function migratePerms(raw) {
   const wasFullAdmin =
     Object.keys(perms).length > 0 &&
     Object.keys(perms).every((key) => perms[key] === true);
-  return normalizePerms(
-    perms,
-    wasFullAdmin ? permsFromKeys(ALL_PERMS) : null,
-  );
+  return normalizePerms(perms, wasFullAdmin ? permsFromKeys(ALL_PERMS) : null);
 }
 
 function permsFromKeys(keys) {
@@ -551,7 +547,8 @@ function createFirstAdmin(name, password, confirm) {
     (err) => ({
       ok: false,
       error:
-        "Could not save to Supabase: " + (err && err.message ? err.message : err),
+        "Could not save to Supabase: " +
+        (err && err.message ? err.message : err),
     }),
   );
 }
@@ -623,7 +620,8 @@ function recoverAdmin(userId, password) {
     (err) => ({
       ok: false,
       error:
-        "Could not save to Supabase: " + (err && err.message ? err.message : err),
+        "Could not save to Supabase: " +
+        (err && err.message ? err.message : err),
     }),
   );
 }

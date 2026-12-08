@@ -14,15 +14,7 @@ export const MONTHS = Array.from({ length: 12 }, (_, i) =>
   new Date(2000, i, 1).toLocaleDateString(undefined, { month: "long" }),
 );
 
-export const WEEKDAY_LABELS = [
-  "Sun",
-  "Mon",
-  "Tue",
-  "Wed",
-  "Thu",
-  "Fri",
-  "Sat",
-];
+export const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export const pad = (n) => String(n).padStart(2, "0");
 
@@ -38,7 +30,10 @@ export const dowLabel = (iso) =>
   parseISO(iso).toLocaleDateString(undefined, { weekday: "short" });
 
 export const dayMonth = (iso) =>
-  parseISO(iso).toLocaleDateString(undefined, { day: "2-digit", month: "short" });
+  parseISO(iso).toLocaleDateString(undefined, {
+    day: "2-digit",
+    month: "short",
+  });
 
 export const fullDate = (iso) =>
   parseISO(iso).toLocaleDateString(undefined, {
@@ -86,7 +81,9 @@ export function visibleColumns(g, { month = "all", type = "all" } = {}) {
 }
 
 export function visibleStudents(g, query) {
-  const q = String(query || "").trim().toLowerCase();
+  const q = String(query || "")
+    .trim()
+    .toLowerCase();
   if (!q) return g.students;
   return g.students.filter(
     (s) => s.name.toLowerCase().includes(q) || (s.code || "").includes(q),
@@ -160,7 +157,11 @@ export function presetRange(preset, g) {
 
   if (preset === "week" || preset === "lastweek") {
     const dow = (now.getDay() + 6) % 7;
-    const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+    const mon = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - dow,
+    );
     if (preset === "lastweek") mon.setDate(mon.getDate() - 7);
     const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
     from = toISO(mon);

@@ -18,8 +18,7 @@ export default function LineChart({
   emptyText,
 }) {
   const [ref, W] = useChartWidth(780);
-  const gradId =
-    "chGrad" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const gradId = "chGrad" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
 
   if (!values.length) {
     return (
@@ -57,8 +56,19 @@ export default function LineChart({
           const y = Y(v);
           return (
             <g key={i}>
-              <line x1={pad.l} x2={W - pad.r} y1={y} y2={y} className="ch-grid" />
-              <text x={pad.l - 8} y={y + 4} className="ch-axis-label" textAnchor="end">
+              <line
+                x1={pad.l}
+                x2={W - pad.r}
+                y1={y}
+                y2={y}
+                className="ch-grid"
+              />
+              <text
+                x={pad.l - 8}
+                y={y + 4}
+                className="ch-axis-label"
+                textAnchor="end"
+              >
                 {Math.round(v) + "%"}
               </text>
             </g>

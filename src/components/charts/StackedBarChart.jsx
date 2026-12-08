@@ -50,7 +50,12 @@ export default function StackedBarChart({
         return (
           <g key={i}>
             <line x1={pad.l} x2={W - pad.r} y1={y} y2={y} className="ch-grid" />
-            <text x={pad.l - 8} y={y + 4} className="ch-axis-label" textAnchor="end">
+            <text
+              x={pad.l - 8}
+              y={y + 4}
+              className="ch-axis-label"
+              textAnchor="end"
+            >
               {Math.round(v)}
             </text>
           </g>

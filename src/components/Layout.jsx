@@ -140,9 +140,7 @@ export default function Layout() {
       </main>
 
       <footer>
-        <p>
-          &copy; {new Date().getFullYear()} MinaEmad. All rights reserved.
-        </p>
+        <p>&copy; {new Date().getFullYear()} MinaEmad. All rights reserved.</p>
       </footer>
 
       <Pet />

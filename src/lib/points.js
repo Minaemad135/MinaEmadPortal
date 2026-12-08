@@ -225,8 +225,7 @@ export function setScore(groupId, studentId, value, username) {
   const saved = cacheScores();
   if (saved) {
     const entry = { at: new Date().toISOString(), by: username || null };
-    if (!meta[groupId] || typeof meta[groupId] !== "object")
-      meta[groupId] = {};
+    if (!meta[groupId] || typeof meta[groupId] !== "object") meta[groupId] = {};
     meta[groupId][studentId] = entry;
     try {
       localStorage.setItem(POINTS_META_KEY, JSON.stringify(meta));

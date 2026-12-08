@@ -49,7 +49,10 @@ export default function AuthGate({ children }) {
   if (!auth.user) {
     if (auth.hasUsers && adminCount() === 0) return <RecoveryScreen />;
     return (
-      <LoginScreen first={!auth.hasUsers} offline={auth.loadState === "error"} />
+      <LoginScreen
+        first={!auth.hasUsers}
+        offline={auth.loadState === "error"}
+      />
     );
   }
 

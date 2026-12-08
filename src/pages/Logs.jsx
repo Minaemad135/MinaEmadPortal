@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  exportJson,
-  listRemote,
-  testConnection,
-} from "../lib/audit.js";
+import { exportJson, listRemote, testConnection } from "../lib/audit.js";
 import { config } from "../lib/supabase.js";
 import { toast } from "../lib/toast.js";
-import { PageHeader, Button, EmptyState, Select, Skeleton, Toolbar } from "../components/ui/index.js";
+import {
+  PageHeader,
+  Button,
+  EmptyState,
+  Select,
+  Skeleton,
+  Toolbar,
+} from "../components/ui/index.js";
 import "../styles/logs.css";
 import "../styles/attendance.css";
 
@@ -68,8 +71,12 @@ export default function Logs() {
     };
   }, [load]);
 
-  const users = [...new Set(entries.map((e) => e.userName).filter(Boolean))].sort();
-  const actions = [...new Set(entries.map((e) => e.action).filter(Boolean))].sort();
+  const users = [
+    ...new Set(entries.map((e) => e.userName).filter(Boolean)),
+  ].sort();
+  const actions = [
+    ...new Set(entries.map((e) => e.action).filter(Boolean)),
+  ].sort();
 
   const activeUser = users.includes(userFilter) ? userFilter : "";
   const activeAction = actions.includes(actionFilter) ? actionFilter : "";
@@ -166,36 +173,38 @@ export default function Logs() {
         <Skeleton lines={8} />
       ) : (
         <>
-      <div className="log-table-wrap">
-        <table className="log-table">
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>User</th>
-              <th>Role</th>
-              <th>Action</th>
-              <th>Details</th>
-              <th>Page</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((entry, index) => (
-              <tr key={entry.id || index}>
-                <td className="log-time" title={entry.ts}>
-                  {formatTime(entry.ts)}
-                </td>
-                <td>{entry.userName || "anonymous"}</td>
-                <td>{entry.role || "—"}</td>
-                <td className="log-action">{entry.action}</td>
-                <td className="log-detail">{formatDetail(entry.detail)}</td>
-                <td>{entry.page || "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          <div className="log-table-wrap">
+            <table className="log-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Action</th>
+                  <th>Details</th>
+                  <th>Page</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((entry, index) => (
+                  <tr key={entry.id || index}>
+                    <td className="log-time" title={entry.ts}>
+                      {formatTime(entry.ts)}
+                    </td>
+                    <td>{entry.userName || "anonymous"}</td>
+                    <td>{entry.role || "—"}</td>
+                    <td className="log-action">{entry.action}</td>
+                    <td className="log-detail">{formatDetail(entry.detail)}</td>
+                    <td>{entry.page || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-      {filtered.length === 0 && <EmptyState>No activity recorded yet.</EmptyState>}
+          {filtered.length === 0 && (
+            <EmptyState>No activity recorded yet.</EmptyState>
+          )}
         </>
       )}
     </section>

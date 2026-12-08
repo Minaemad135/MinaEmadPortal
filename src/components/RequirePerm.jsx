@@ -13,7 +13,11 @@ function AccessDenied() {
           You are signed in as {auth.user ? auth.user.name : "unknown"}, and
           this account does not have permission to open this page.
         </p>
-        <Link to="/" className="btn auth-submit" style={{ textAlign: "center" }}>
+        <Link
+          to="/"
+          className="btn auth-submit"
+          style={{ textAlign: "center" }}
+        >
           Go to home page
         </Link>
       </div>

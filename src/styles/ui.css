@@ -14,7 +14,9 @@
   font-size: 1rem;
   text-decoration: none;
   cursor: pointer;
-  transition: transform var(--transition), opacity var(--transition);
+  transition:
+    transform var(--transition),
+    opacity var(--transition);
 }
 
 .btn:hover {
@@ -59,7 +61,9 @@
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
-  transition: color var(--transition), border-color var(--transition);
+  transition:
+    color var(--transition),
+    border-color var(--transition);
 }
 
 .ui-icon-btn:hover:not(:disabled) {
@@ -80,7 +84,9 @@
   border-radius: var(--radius);
   border: var(--border-width) solid var(--border);
   box-shadow: var(--shadow);
-  transition: transform var(--transition), border-color var(--transition);
+  transition:
+    transform var(--transition),
+    border-color var(--transition);
 }
 
 .card:hover {
@@ -173,7 +179,9 @@
   min-height: 40px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: color var(--transition), background var(--transition);
+  transition:
+    color var(--transition),
+    background var(--transition);
 }
 
 .ui-tabs button:hover {

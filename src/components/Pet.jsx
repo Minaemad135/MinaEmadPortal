@@ -4,16 +4,44 @@ import "../styles/pet.css";
 // Frame layout for the sprite sheets (8 columns each): reactions = 8x4,
 // actions = 8x1. Cell = 128px.
 const FRAMES = {
-  idle: ["reactions", [[0, 0], [0, 1]], 900],
-  wave: ["reactions", [[0, 2], [0, 3]], 320],
+  idle: [
+    "reactions",
+    [
+      [0, 0],
+      [0, 1],
+    ],
+    900,
+  ],
+  wave: [
+    "reactions",
+    [
+      [0, 2],
+      [0, 3],
+    ],
+    320,
+  ],
   pointRight: ["reactions", [[0, 4]], 1000],
   pointLeft: ["reactions", [[0, 5]], 1000],
   sleepy: ["reactions", [[0, 6]], 1000],
   wake: ["reactions", [[0, 7]], 1000],
   happy: ["reactions", [[1, 0]], 1000],
-  laugh: ["reactions", [[1, 1], [1, 2]], 150],
+  laugh: [
+    "reactions",
+    [
+      [1, 1],
+      [1, 2],
+    ],
+    150,
+  ],
   surprised: ["reactions", [[1, 3]], 1000],
-  dance: ["reactions", [[1, 4], [1, 5]], 240],
+  dance: [
+    "reactions",
+    [
+      [1, 4],
+      [1, 5],
+    ],
+    240,
+  ],
   shy: ["reactions", [[1, 6]], 1000],
   angry: ["reactions", [[1, 7]], 1000],
   arms: ["reactions", [[2, 0]], 1000],
@@ -23,7 +51,16 @@ const FRAMES = {
   sleep: ["reactions", [[3, 1]], 900],
   walk: [
     "actions",
-    [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [0, 7]],
+    [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+      [0, 5],
+      [0, 6],
+      [0, 7],
+    ],
     130,
   ],
 };

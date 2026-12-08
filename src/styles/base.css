@@ -42,14 +42,15 @@ html {
   --btn-text: #ffffff;
 }
 
-
 body {
   font-family: var(--font-sans);
   background: var(--bg);
   color: var(--text);
   line-height: 1.6;
   padding-left: 230px;
-  transition: background var(--transition), color var(--transition);
+  transition:
+    background var(--transition),
+    color var(--transition);
 }
 
 .sidebar {
@@ -123,7 +124,9 @@ body {
   color: var(--text);
   font-size: 1.1rem;
   cursor: pointer;
-  transition: border-color var(--transition), color var(--transition);
+  transition:
+    border-color var(--transition),
+    color var(--transition);
 }
 
 .theme-toggle:hover {
@@ -149,7 +152,9 @@ body {
   font-weight: 600;
   font-size: 0.95rem;
   text-decoration: none;
-  transition: background var(--transition), color var(--transition);
+  transition:
+    background var(--transition),
+    color var(--transition);
 }
 
 .nav-links a:hover {
@@ -240,7 +245,9 @@ footer a {
 
   .sidebar {
     left: -240px;
-    transition: left var(--transition), box-shadow var(--transition);
+    transition:
+      left var(--transition),
+      box-shadow var(--transition);
     box-shadow: none;
   }
 
@@ -282,4 +289,3 @@ footer a {
     font-size: 2rem;
   }
 }
-

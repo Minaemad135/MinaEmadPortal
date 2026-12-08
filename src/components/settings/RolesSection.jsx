@@ -108,9 +108,12 @@ export default function RolesSection({ flash }) {
     }
     if (
       adminCount() >= 1 &&
-      prospectiveAdmins({ moveRoleId: role.id, moveToRoleId: fallback.id }) === 0
+      prospectiveAdmins({ moveRoleId: role.id, moveToRoleId: fallback.id }) ===
+        0
     ) {
-      flash("Can't delete this role — it would leave the system with no admin.");
+      flash(
+        "Can't delete this role — it would leave the system with no admin.",
+      );
       return;
     }
     if (!(await confirmDialog(`Delete role "${role.name}"?`))) return;

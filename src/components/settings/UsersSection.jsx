@@ -61,8 +61,7 @@ export default function UsersSection({ flash }) {
       return;
     }
     const clash = state.users.some(
-      (x) =>
-        x.id !== user.id && x.name.toLowerCase() === rawName.toLowerCase(),
+      (x) => x.id !== user.id && x.name.toLowerCase() === rawName.toLowerCase(),
     );
     if (clash) {
       flash(`Another user is already called "${rawName}".`);
@@ -143,10 +142,7 @@ export default function UsersSection({ flash }) {
           return (
             <Fragment key={user.id}>
               <li className="group-item user-item">
-                <span
-                  className="group-name"
-                  title={displayName || user.name}
-                >
+                <span className="group-name" title={displayName || user.name}>
                   {displayName ? `${displayName} (${user.name})` : user.name}
                 </span>
                 <span className={"group-meta" + (isMe ? " active-tag" : "")}>
@@ -215,7 +211,9 @@ export default function UsersSection({ flash }) {
                         onChange={(e) =>
                           setEditor({
                             ...editor,
-                            name: e.target.value.replace(/\s/g, "").slice(0, 11),
+                            name: e.target.value
+                              .replace(/\s/g, "")
+                              .slice(0, 11),
                           })
                         }
                       />
@@ -297,9 +295,7 @@ export default function UsersSection({ flash }) {
         </button>
       </div>
 
-      {adding && (
-        <UserModal flash={flash} onClose={() => setAdding(false)} />
-      )}
+      {adding && <UserModal flash={flash} onClose={() => setAdding(false)} />}
     </Panel>
   );
 }
