@@ -7,8 +7,6 @@
 
 .attendance {
   max-width: 100%;
-  opacity: 1;
-  transform: none;
 }
 
 .attendance h1 {
@@ -229,6 +227,7 @@
   font-size: 0.83rem;
   font-weight: 600;
   padding: 0.4rem 0.85rem;
+  min-height: 40px;
   border-radius: 999px;
   cursor: pointer;
   transition:
@@ -268,6 +267,7 @@
   border: var(--border-width) solid var(--border);
   color: var(--muted);
   padding: 0.45rem 0.8rem;
+  min-height: 40px;
   border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: 0.85rem;
@@ -651,37 +651,6 @@
   color: var(--absent);
 }
 
-.tab-nav {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  margin: 1rem 0 1.25rem;
-}
-
-.tab-btn {
-  background: var(--surface);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 0.95rem;
-  padding: 0.5rem 0.9rem;
-  cursor: pointer;
-  transition:
-    border-color var(--transition),
-    color var(--transition),
-    background var(--transition);
-}
-
-.tab-btn.active {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.tab-btn:hover:not(.active) {
-  border-color: var(--accent);
-}
-
 .reports-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
@@ -802,45 +771,6 @@
   color: var(--muted);
   font-size: 0.85rem;
   margin: 0;
-}
-
-/* ---- KPI cards ---- */
-
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 0.85rem;
-  margin-top: 1.25rem;
-}
-
-.kpi-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  background: var(--surface);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 0.8rem 0.95rem;
-}
-
-.kpi-label {
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.kpi-value {
-  font-size: 1.55rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.kpi-sub {
-  color: var(--muted);
-  font-size: 0.78rem;
 }
 
 /* ---- Charts ---- */
@@ -1277,6 +1207,7 @@
   font-family: inherit;
   font-size: 0.9rem;
   padding: 0.5rem 0.9rem;
+  min-height: 40px;
   cursor: pointer;
   transition:
     border-color var(--transition),

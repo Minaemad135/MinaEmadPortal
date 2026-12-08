@@ -211,7 +211,7 @@ export function fetchScores(attendance) {
     function (err) {
       console.error("[points] could not load scores from Supabase", err);
       pointsStore.set({ scores: local, meta: localMeta });
-      return local;
+      throw err;
     },
   );
 }

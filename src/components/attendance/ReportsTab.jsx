@@ -18,16 +18,7 @@ import {
   PercentBarChart,
   StackedBarChart,
 } from "../charts/index.js";
-
-function Kpi({ label, value, sub }) {
-  return (
-    <div className="kpi-card">
-      <span className="kpi-label">{label}</span>
-      <span className="kpi-value">{value}</span>
-      {sub && <span className="kpi-sub">{sub}</span>}
-    </div>
-  );
-}
+import Stat from "../ui/Stat.jsx";
 
 function Badge({ status }) {
   return (
@@ -224,36 +215,36 @@ export default function ReportsTab({
         <p className="range-summary">{summaryParts.join(" · ")}</p>
       </div>
 
-      <div className="kpi-grid">
-        <Kpi
+      <div className="ui-stat-grid">
+        <Stat
           label="Average attendance"
           value={`${Math.round(avg)}%`}
-          sub={`${totalPresent} present of ${slots} slots`}
+          note={`${totalPresent} present of ${slots} slots`}
         />
-        <Kpi
+        <Stat
           label="Attendance days"
           value={String(dayRows.length)}
-          sub="inside the selected range"
+          note="inside the selected range"
         />
-        <Kpi
+        <Stat
           label="Absent"
           value={String(totalAbsent)}
-          sub={`${totalUnmarked} still unmarked`}
+          note={`${totalUnmarked} still unmarked`}
         />
-        <Kpi
+        <Stat
           label="Best day"
           value={best ? `${Math.round(best.pct)}%` : "—"}
-          sub={best ? `${dayMonth(best.iso)} · ${best.present}/${best.total}` : "no data"}
+          note={best ? `${dayMonth(best.iso)} · ${best.present}/${best.total}` : "no data"}
         />
-        <Kpi
+        <Stat
           label="Worst day"
           value={worst ? `${Math.round(worst.pct)}%` : "—"}
-          sub={worst ? `${dayMonth(worst.iso)} · ${worst.present}/${worst.total}` : "no data"}
+          note={worst ? `${dayMonth(worst.iso)} · ${worst.present}/${worst.total}` : "no data"}
         />
-        <Kpi
+        <Stat
           label="Students at risk"
           value={String(atRisk)}
-          sub={`${streaks} with 2+ consecutive absences`}
+          note={`${streaks} with 2+ consecutive absences`}
         />
       </div>
 

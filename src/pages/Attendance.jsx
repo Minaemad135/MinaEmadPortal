@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { can } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
 import { confirmDialog } from "../lib/confirm.js";
-import { normGroup, save, uid } from "../lib/classes.js";
+import { normGroup, refresh as refreshClasses, save, uid } from "../lib/classes.js";
 import {
   allCodes,
   allColumns,
@@ -25,6 +25,7 @@ import AttendanceTable from "../components/attendance/AttendanceTable.jsx";
 import StudentModal from "../components/attendance/StudentModal.jsx";
 import ReportsTab from "../components/attendance/ReportsTab.jsx";
 import Pagination from "../components/attendance/Pagination.jsx";
+import { Button, PageHeader, Skeleton, Tabs } from "../components/ui/index.js";
 import "../styles/attendance.css";
 
 export default function Attendance() {
@@ -404,29 +405,33 @@ export default function Attendance() {
 
   return (
     <section className="attendance">
-      <h1>Attendance Plan</h1>
-      <p className="subtitle">
-        Pick one or more attendance days, add special days with titles, then
-        take attendance.
-      </p>
+      <PageHeader
+        title="Attendance Plan"
+        subtitle="Pick one or more attendance days, add special days with titles, then take attendance."
+      />
 
-      <div className="tab-nav">
-        <button
-          type="button"
-          className={"tab-btn" + (tab === "plan" ? " active" : "")}
-          onClick={() => setTab("plan")}
-        >
-          Plan &amp; Attendance
-        </button>
-        <button
-          type="button"
-          className={"tab-btn" + (tab === "reports" ? " active" : "")}
-          hidden={!canViewAnalysis}
-          onClick={() => setTab("reports")}
-        >
-          Reports &amp; Statistics
-        </button>
-      </div>
+      {classes.error && (
+        <div className="ui-error" role="alert">
+          <span>Could not load classes from the server.</span>
+          <Button variant="ghost" onClick={() => refreshClasses()}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      <Tabs
+        ariaLabel="Attendance views"
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          { key: "plan", label: "Plan & Attendance" },
+          {
+            key: "reports",
+            label: "Reports & Statistics",
+            hidden: !canViewAnalysis,
+          },
+        ]}
+      />
 
       <div hidden={tab !== "plan"}>
         <PlanToolbar
@@ -514,6 +519,10 @@ export default function Attendance() {
           {hintText}
         </p>
 
+        {!classes.hydrated ? (
+          <Skeleton lines={6} />
+        ) : (
+          <>
         <div className="table-wrap" ref={tableRef}>
           {showTable && (
             <AttendanceTable
@@ -545,6 +554,8 @@ export default function Attendance() {
             setPage(1);
           }}
         />
+          </>
+        )}
       </div>
 
       {tab === "reports" && (

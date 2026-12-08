@@ -1,6 +1,7 @@
 import { log } from "../../lib/audit.js";
 import { save, themes, themeStore } from "../../lib/theme.js";
 import useStore from "../../hooks/useStore.js";
+import Panel from "../ui/Panel.jsx";
 
 const THEME_LABELS = {
   auto: "Auto",
@@ -18,7 +19,7 @@ export default function AppearanceSection({ flash }) {
   }
 
   return (
-    <div className="settings-group">
+    <Panel className="settings-group">
       <h2>Theme</h2>
       <p className="group-note">Choose a theme or let it follow your system.</p>
       <div className="option-grid">
@@ -34,6 +35,6 @@ export default function AppearanceSection({ flash }) {
           </button>
         ))}
       </div>
-    </div>
+    </Panel>
   );
 }

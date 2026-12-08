@@ -13,6 +13,7 @@ import useClasses from "../hooks/useClasses.js";
 import usePoints from "../hooks/usePoints.js";
 import RosterTab from "../components/points/RosterTab.jsx";
 import AnalysisTab from "../components/points/AnalysisTab.jsx";
+import { Button, PageHeader, Tabs } from "../components/ui/index.js";
 import "../styles/points.css";
 
 export default function Points() {
@@ -23,6 +24,8 @@ export default function Points() {
   const [tab, setTab] = useState("roster");
   const [selectedGroupId, setSelectedGroupId] = useState("");
   const [analysisGroupId, setAnalysisGroupId] = useState("all");
+  const [scoresLoading, setScoresLoading] = useState(true);
+  const [scoresError, setScoresError] = useState(false);
 
   const awardable = can("markAttendance");
   const groups = attendance.groups;
@@ -39,12 +42,20 @@ export default function Points() {
       ? analysisGroupId
       : "all";
 
+  function loadScores() {
+    setScoresLoading(true);
+    setScoresError(false);
+    return fetchScores({
+      groups: attendance.groups,
+      activeGroup: attendance.activeGroup,
+    })
+      .catch(() => setScoresError(true))
+      .finally(() => setScoresLoading(false));
+  }
+
   useEffect(() => {
     if (attendance.hydrated) {
-      fetchScores({
-        groups: attendance.groups,
-        activeGroup: attendance.activeGroup,
-      });
+      loadScores();
     }
   }, [attendance.hydrated]);
 
@@ -60,7 +71,7 @@ export default function Points() {
         fetchScores({
           groups: attendance.groups,
           activeGroup: attendance.activeGroup,
-        });
+        }).catch(() => {});
       }
     }
     window.addEventListener("storage", onStorage);
@@ -68,10 +79,7 @@ export default function Points() {
   }, [attendance.groups, attendance.activeGroup]);
 
   function onRefresh() {
-    fetchScores({
-      groups: attendance.groups,
-      activeGroup: attendance.activeGroup,
-    });
+    loadScores();
     toast("Class roster refreshed.");
   }
 
@@ -109,46 +117,29 @@ export default function Points() {
 
   return (
     <section className="points-page">
-      <header className="points-hero">
-        <div className="points-hero-text">
-          <span className="points-eyebrow">Recognition board</span>
-          <h1>Points</h1>
-          <p className="subtitle">
-            Every student in the selected class appears here. Reward good work
-            or make an adjustment with one click — attendance dates do not
-            affect the roster.
-          </p>
-        </div>
-        <div className="points-hero-mark" aria-hidden="true">
-          <span>+</span>
-          <small>pts</small>
-        </div>
-      </header>
+      <PageHeader
+        title="Points"
+        subtitle="Every student in the selected class appears here. Reward good work or make an adjustment with one click — attendance dates do not affect the roster."
+      />
 
-      <div className="points-tabs" role="tablist" aria-label="Points views">
-        <button
-          type="button"
-          id="pointsTabRosterBtn"
-          className={"points-tab" + (tab === "roster" ? " active" : "")}
-          role="tab"
-          aria-selected={tab === "roster"}
-          aria-controls="pointsTabRoster"
-          onClick={() => setTab("roster")}
-        >
-          Points
-        </button>
-        <button
-          type="button"
-          id="pointsTabAnalysisBtn"
-          className={"points-tab" + (tab === "analysis" ? " active" : "")}
-          role="tab"
-          aria-selected={tab === "analysis"}
-          aria-controls="pointsTabAnalysis"
-          onClick={() => setTab("analysis")}
-        >
-          Analysis
-        </button>
-      </div>
+      {scoresError && (
+        <div className="ui-error" role="alert">
+          <span>Could not load points from the server.</span>
+          <Button variant="ghost" onClick={loadScores}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      <Tabs
+        ariaLabel="Points views"
+        active={tab}
+        onChange={setTab}
+        tabs={[
+          { key: "roster", label: "Points" },
+          { key: "analysis", label: "Analysis" },
+        ]}
+      />
 
       <div
         id="pointsTabRoster"
@@ -160,6 +151,7 @@ export default function Points() {
           groups={groups}
           group={group}
           scores={scores}
+          loading={scoresLoading || !attendance.hydrated}
           canAward={awardable}
           onSelectGroup={setSelectedGroupId}
           onRefresh={onRefresh}

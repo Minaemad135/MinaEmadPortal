@@ -1,7 +1,5 @@
 .settings {
   max-width: 760px;
-  opacity: 1;
-  transform: none;
 }
 
 .settings h1 {
@@ -135,6 +133,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   padding: 0.32rem 0.7rem;
+  min-height: 36px;
   cursor: pointer;
   transition:
     border-color var(--transition),

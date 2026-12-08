@@ -6,6 +6,7 @@ import {
 } from "../lib/audit.js";
 import { config } from "../lib/supabase.js";
 import { toast } from "../lib/toast.js";
+import { PageHeader, Button, EmptyState, Select, Skeleton, Toolbar } from "../components/ui/index.js";
 import "../styles/logs.css";
 import "../styles/attendance.css";
 
@@ -101,15 +102,14 @@ export default function Logs() {
   }
 
   return (
-    <section className="settings">
-      <h1>Activity logs</h1>
-      <p className="group-note">
-        Every action by every user, on every device — newest first. All logs are
-        loaded live from the Supabase database, where they are kept forever.
-      </p>
+    <section>
+      <PageHeader
+        title="Activity logs"
+        subtitle="Every action by every user, on every device — newest first. All logs are loaded live from the Supabase database, where they are kept forever."
+      />
 
-      <div className="log-toolbar">
-        <select
+      <Toolbar className="log-toolbar">
+        <Select
           aria-label="Filter by user"
           value={activeUser}
           onChange={(e) => setUserFilter(e.target.value)}
@@ -120,9 +120,9 @@ export default function Logs() {
               {user}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
           aria-label="Filter by action"
           value={activeAction}
           onChange={(e) => setActionFilter(e.target.value)}
@@ -133,23 +133,18 @@ export default function Logs() {
               {action}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <button type="button" className="btn ghost" onClick={onRefresh}>
+        <Button variant="ghost" onClick={onRefresh}>
           Refresh
-        </button>
-        <button type="button" className="btn ghost" onClick={onExport}>
+        </Button>
+        <Button variant="ghost" onClick={onExport}>
           Export JSON
-        </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={onTest}
-          disabled={testing}
-        >
+        </Button>
+        <Button onClick={onTest} disabled={testing}>
           Test Supabase
-        </button>
-      </div>
+        </Button>
+      </Toolbar>
 
       <p className="log-source">
         {loading
@@ -167,6 +162,10 @@ export default function Logs() {
         </p>
       )}
 
+      {loading ? (
+        <Skeleton lines={8} />
+      ) : (
+        <>
       <div className="log-table-wrap">
         <table className="log-table">
           <thead>
@@ -196,9 +195,9 @@ export default function Logs() {
         </table>
       </div>
 
-      <p className="group-empty" hidden={filtered.length > 0}>
-        No activity recorded yet.
-      </p>
+      {filtered.length === 0 && <EmptyState>No activity recorded yet.</EmptyState>}
+        </>
+      )}
     </section>
   );
 }

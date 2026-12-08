@@ -17,6 +17,7 @@ import {
 import { log } from "../../lib/audit.js";
 import { confirmDialog } from "../../lib/confirm.js";
 import useAuth from "../../hooks/useAuth.js";
+import Panel from "../ui/Panel.jsx";
 import UserModal from "./UserModal.jsx";
 
 export default function UsersSection({ flash }) {
@@ -120,7 +121,7 @@ export default function UsersSection({ flash }) {
   const meId = state.currentUserId;
 
   return (
-    <div className="settings-group">
+    <Panel className="settings-group">
       <h2>Users</h2>
       <p className="group-note">
         Add people with their details, then assign one of the roles you created
@@ -299,6 +300,6 @@ export default function UsersSection({ flash }) {
       {adding && (
         <UserModal flash={flash} onClose={() => setAdding(false)} />
       )}
-    </div>
+    </Panel>
   );
 }

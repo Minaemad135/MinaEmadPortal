@@ -9,13 +9,19 @@ const LS_ACTIVE = "mina.activeGroup";
 export const classesStore = createStore({ activeGroup: "", groups: [] });
 let hydrated = false;
 let readyPromise = null;
+let lastError = null;
 
 const state = () => classesStore.get();
 const emit = classesStore.emit;
 const subscribe = classesStore.subscribe;
 
 function snapshot() {
-  return { hydrated, activeGroup: state().activeGroup, groups: state().groups };
+  return {
+    hydrated,
+    error: lastError,
+    activeGroup: state().activeGroup,
+    groups: state().groups,
+  };
 }
 
 function uid() {
@@ -248,6 +254,7 @@ function hydrate() {
           "(did you run the classes/students SQL?)",
         err,
       );
+      lastError = err;
       classesStore.set(readLegacy() || { activeGroup: "", groups: [] });
       hydrated = true;
       return state();
@@ -262,12 +269,21 @@ function ready() {
   return readyPromise;
 }
 
+function refresh() {
+  readyPromise = null;
+  hydrated = false;
+  lastError = null;
+  emit();
+  return ready();
+}
+
 function load() {
   return state();
 }
 
 export {
   ready,
+  refresh,
   load,
   setState,
   save,

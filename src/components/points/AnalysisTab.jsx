@@ -1,5 +1,5 @@
 import { averageText, scoreFor } from "../../lib/points.js";
-import StatCard from "./StatCard.jsx";
+import Stat from "../ui/Stat.jsx";
 
 const TIERS = [
   { label: "0 pts", test: (score) => score === 0 },
@@ -109,29 +109,29 @@ export default function AnalysisTab({
         <p className="analysis-scope">{scope}</p>
       </div>
 
-      <div className="points-stats analysis-stats" aria-label="All students points analysis">
-        <StatCard
+      <div className="ui-stat-grid" aria-label="All students points analysis">
+        <Stat
           label="Students"
           value={String(entries.length)}
           note={analysisGroupId === "all" ? "All classes" : "Selected class"}
         />
-        <StatCard
+        <Stat
           label="Classes"
           value={String(selectionGroups.length)}
           note={analysisGroupId === "all" ? "In the analysis" : "Current filter"}
         />
-        <StatCard
+        <Stat
           label="With points"
           value={String(withPoints)}
           note={`${participation}% of students`}
         />
-        <StatCard
+        <Stat
           label="Total points"
           value={String(total)}
           note="Across the selection"
           accent
         />
-        <StatCard
+        <Stat
           label="Average"
           value={entries.length ? averageText(total / entries.length) : "0"}
           note="Points per student"

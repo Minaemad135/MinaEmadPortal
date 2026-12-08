@@ -1,4 +1,5 @@
 import { MONTHS } from "../../lib/attendance.js";
+import Button from "../ui/Button.jsx";
 
 const TYPE_LABELS = {
   all: "All days",
@@ -71,12 +72,12 @@ export default function FilterBar({
       </div>
 
       <div className="fb-actions">
-        <button type="button" className="btn ghost" onClick={onToday}>
+        <Button variant="ghost" onClick={onToday}>
           Today
-        </button>
-        <button type="button" className="btn ghost" onClick={onExport}>
+        </Button>
+        <Button variant="ghost" onClick={onExport}>
           Export CSV
-        </button>
+        </Button>
       </div>
     </div>
   );

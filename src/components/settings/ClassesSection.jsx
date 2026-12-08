@@ -3,6 +3,8 @@ import { log } from "../../lib/audit.js";
 import { confirmDialog } from "../../lib/confirm.js";
 import { normGroup, save, setState, uid } from "../../lib/classes.js";
 import useClasses from "../../hooks/useClasses.js";
+import Panel from "../ui/Panel.jsx";
+import Skeleton from "../ui/Skeleton.jsx";
 
 function studentLabel(n) {
   return `${n} student${n === 1 ? "" : "s"}`;
@@ -87,7 +89,7 @@ export default function ClassesSection({ flash }) {
   }
 
   return (
-    <div className="settings-group">
+    <Panel className="settings-group">
       <h2>Classes / groups</h2>
       <p className="group-note">
         Add, rename or remove the classes used on the Attendance page. Changes
@@ -95,7 +97,7 @@ export default function ClassesSection({ flash }) {
       </p>
 
       {!classes.hydrated ? (
-        <p className="group-note">Loading classes…</p>
+        <Skeleton lines={3} />
       ) : (
         <ul className="group-list">
           {groups.length === 0 && (
@@ -209,6 +211,6 @@ export default function ClassesSection({ flash }) {
           Add class
         </button>
       </div>
-    </div>
+    </Panel>
   );
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { averageText, scoreFor, studentInitials } from "../../lib/points.js";
-import StatCard from "./StatCard.jsx";
+import Stat from "../ui/Stat.jsx";
+import Skeleton from "../ui/Skeleton.jsx";
 
 function ScoreValue({ score }) {
   const ref = useRef(null);
@@ -32,6 +33,7 @@ export default function RosterTab({
   groups,
   group,
   scores,
+  loading,
   canAward,
   onSelectGroup,
   onRefresh,
@@ -92,24 +94,28 @@ export default function RosterTab({
         </div>
       </div>
 
-      <div className="points-stats" aria-label="Points summary">
-        <StatCard
+      {loading ? (
+        <Skeleton lines={5} />
+      ) : (
+        <>
+      <div className="ui-stat-grid" aria-label="Points summary">
+        <Stat
           label="Students"
           value={String(students.length)}
           note={group ? group.name : "No class selected"}
         />
-        <StatCard
+        <Stat
           label="Total points"
           value={String(total)}
           note="Across this class"
           accent
         />
-        <StatCard
+        <Stat
           label="Average"
           value={students.length ? averageText(average) : "0"}
           note="Points per student"
         />
-        <StatCard
+        <Stat
           label="Top score"
           value={String(leader ? topScore : 0)}
           note={leader ? leader.name : "No leader yet"}
@@ -209,6 +215,8 @@ export default function RosterTab({
             Open attendance &rarr;
           </Link>
         </div>
+      )}
+        </>
       )}
     </>
   );

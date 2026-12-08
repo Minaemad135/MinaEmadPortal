@@ -18,6 +18,7 @@ import {
 import { log } from "../../lib/audit.js";
 import { confirmDialog } from "../../lib/confirm.js";
 import useAuth from "../../hooks/useAuth.js";
+import Panel from "../ui/Panel.jsx";
 import PermGroups from "./PermGroups.jsx";
 
 export default function RolesSection({ flash }) {
@@ -127,7 +128,7 @@ export default function RolesSection({ flash }) {
   const me = currentUser();
 
   return (
-    <div className="settings-group">
+    <Panel className="settings-group">
       <h2>Roles</h2>
       <p className="group-note">
         Create named roles and choose exactly which pages and actions they
@@ -252,6 +253,6 @@ export default function RolesSection({ flash }) {
           <PermGroups perms={newPerms} onChange={setNewPerms} />
         </details>
       </div>
-    </div>
+    </Panel>
   );
 }

@@ -3,6 +3,7 @@ import { can } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
 import { supabase as SB } from "../lib/supabase.js";
 import useAuth from "../hooks/useAuth.js";
+import { Button, EmptyState, PageHeader, Skeleton, Toolbar } from "../components/ui/index.js";
 import "../styles/todo.css";
 
 const LEGACY_KEY = "portfolio.todos";
@@ -84,7 +85,7 @@ function loadTodos(userId) {
     },
     (err) => {
       console.error("[todo] load failed", err);
-      return readLegacyTodos();
+      throw err;
     },
   );
 }
@@ -94,6 +95,9 @@ export default function Todo() {
   const [todos, setTodos] = useState([]);
   const [filter, setFilter] = useState("all");
   const [text, setText] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reload, setReload] = useState(0);
   const inputRef = useRef(null);
 
   const userId = auth.user ? auth.user.id : null;
@@ -104,13 +108,24 @@ export default function Todo() {
   useEffect(() => {
     if (!userId) return undefined;
     let alive = true;
-    loadTodos(userId).then((list) => {
-      if (alive) setTodos(Array.isArray(list) ? list : []);
-    });
+    setLoading(true);
+    setLoadError(false);
+    loadTodos(userId)
+      .then((list) => {
+        if (alive) setTodos(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setTodos(readLegacyTodos());
+        setLoadError(true);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
     return () => {
       alive = false;
     };
-  }, [userId]);
+  }, [userId, reload]);
 
   function addTodo() {
     if (!canAdd || !userId) return;
@@ -191,8 +206,10 @@ export default function Todo() {
 
   return (
     <section className="todo-app">
-      <h1>Todo List</h1>
-      <p className="subtitle">Tasks are saved to your account.</p>
+      <PageHeader
+        title="Todo List"
+        subtitle="Tasks are saved to your account."
+      />
 
       <form
         className="todo-form"
@@ -205,17 +222,16 @@ export default function Todo() {
         <input
           ref={inputRef}
           type="text"
+          className="ui-input"
           placeholder="What needs to be done?"
           autoComplete="off"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <button type="submit" className="btn">
-          Add
-        </button>
+        <Button type="submit">Add</Button>
       </form>
 
-      <div className="todo-toolbar">
+      <Toolbar className="todo-toolbar">
         <span className="items-left">
           {remaining} task{remaining === 1 ? "" : "s"} left
         </span>
@@ -231,16 +247,24 @@ export default function Todo() {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className="clear-btn"
-          hidden={!canDelete}
-          onClick={clearCompleted}
-        >
+        <Button variant="ghost" hidden={!canDelete} onClick={clearCompleted}>
           Clear completed
-        </button>
-      </div>
+        </Button>
+      </Toolbar>
 
+      {loadError && (
+        <div className="ui-error" role="alert">
+          <span>Could not load tasks from the server.</span>
+          <Button variant="ghost" onClick={() => setReload((n) => n + 1)}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {loading ? (
+        <Skeleton lines={4} />
+      ) : (
+        <>
       <ul className="todo-list">
         {visible.map((todo) => (
           <li
@@ -267,11 +291,15 @@ export default function Todo() {
         ))}
       </ul>
 
-      <p className="empty-state" hidden={visible.length > 0}>
-        {todos.length
-          ? "No tasks match this filter."
-          : "No tasks yet. Add one above."}
-      </p>
+      {visible.length === 0 && (
+        <EmptyState>
+          {todos.length
+            ? "No tasks match this filter."
+            : "No tasks yet. Add one above."}
+        </EmptyState>
+      )}
+        </>
+      )}
     </section>
   );
 }

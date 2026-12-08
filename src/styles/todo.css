@@ -1,7 +1,5 @@
 .todo-app {
   max-width: 640px;
-  opacity: 1;
-  transform: none;
 }
 
 .todo-app h1 {
@@ -15,21 +13,8 @@
   margin-bottom: 1.25rem;
 }
 
-.todo-form input {
+.todo-form .ui-input {
   flex: 1;
-  background: var(--card-bg);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 0.75rem;
-  color: var(--text);
-  font-family: inherit;
-  font-size: 1rem;
-}
-
-.todo-form input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .todo-toolbar {
@@ -51,20 +36,19 @@
   gap: 0.4rem;
 }
 
-.filter,
-.clear-btn {
+.filter {
   background: var(--surface);
   border: var(--border-width) solid var(--border);
   color: var(--muted);
   padding: 0.35rem 0.8rem;
+  min-height: 40px;
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
   cursor: pointer;
   transition: color var(--transition), border-color var(--transition);
 }
 
-.filter:hover,
-.clear-btn:hover {
+.filter:hover {
   color: var(--text);
   border-color: var(--accent);
 }
@@ -132,12 +116,6 @@
 
 .delete-btn:hover {
   color: var(--error);
-}
-
-.empty-state {
-  color: var(--muted);
-  text-align: center;
-  padding: 2rem 0;
 }
 
 @media (max-width: 480px) {

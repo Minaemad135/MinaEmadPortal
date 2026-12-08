@@ -1,8 +1,9 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { PAGE_PERM, can, logout } from "../lib/auth.js";
 import { log } from "../lib/audit.js";
 import useAuth from "../hooks/useAuth.js";
+import useFocusTrap from "../hooks/useFocusTrap.js";
 import ThemeToggle from "./ThemeToggle.jsx";
 import Pet from "./Pet.jsx";
 import Toaster from "./Toaster.jsx";
@@ -34,6 +35,8 @@ export default function Layout() {
   const auth = useAuth();
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const navRef = useRef(null);
+  useFocusTrap(navRef, open);
 
   useEffect(() => {
     setOpen(false);
@@ -77,12 +80,18 @@ export default function Layout() {
         type="button"
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
+        aria-controls="siteNav"
         onClick={() => setOpen((value) => !value)}
       >
         {open ? "\u00d7" : "\u2630"}
       </button>
 
-      <nav className={"sidebar" + (open ? " open" : "")} id="siteNav">
+      <nav
+        ref={navRef}
+        className={"sidebar" + (open ? " open" : "")}
+        id="siteNav"
+        aria-label="Main navigation"
+      >
         <Link to="/" className="logo">
           <span className="logo-mark">{display.charAt(0).toUpperCase()}</span>
           <span className="logo-text">{display}</span>

@@ -5,6 +5,7 @@ import AppearanceSection from "../components/settings/AppearanceSection.jsx";
 import ClassesSection from "../components/settings/ClassesSection.jsx";
 import RolesSection from "../components/settings/RolesSection.jsx";
 import UsersSection from "../components/settings/UsersSection.jsx";
+import { PageHeader } from "../components/ui/index.js";
 import "../styles/attendance.css";
 import "../styles/settings.css";
 
@@ -13,7 +14,7 @@ export default function Settings() {
 
   return (
     <section className="settings">
-      <h1>Settings</h1>
+      <PageHeader title="Settings" />
 
       {can("manageRoles") && <RolesSection flash={toast} />}
       {can("manageUsers") && <UsersSection flash={toast} />}

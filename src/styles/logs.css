@@ -1,21 +1,7 @@
 /* ---- Activity logs page ---- */
 
 .log-toolbar {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
   margin: 1rem 0 0.75rem;
-  align-items: center;
-}
-
-.log-toolbar select {
-  background: var(--card-bg);
-  color: var(--text);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 0.4rem 0.6rem;
-  font: inherit;
-  font-size: 0.9rem;
 }
 
 .log-table-wrap {
@@ -67,10 +53,6 @@
 .log-table .log-time {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-
-#logEmpty {
-  margin-top: 0.5rem;
 }
 
 .log-source {
