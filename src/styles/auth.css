@@ -278,3 +278,26 @@ body.auth-denied .menu-toggle {
   border-color: var(--error);
   color: var(--error);
 }
+
+:root[data-theme="light"] .user-chip {
+  border-top-color: rgba(247, 241, 228, 0.25);
+}
+
+:root[data-theme="light"] .user-chip-name {
+  color: #f7f1e4;
+}
+
+:root[data-theme="light"] .user-chip-role {
+  color: #d8c9ae;
+}
+
+:root[data-theme="light"] .user-logout {
+  background: rgba(247, 241, 228, 0.1);
+  border-color: rgba(247, 241, 228, 0.3);
+  color: #f7f1e4;
+}
+
+:root[data-theme="light"] .user-logout:hover {
+  border-color: #f2b8a8;
+  color: #f2b8a8;
+}

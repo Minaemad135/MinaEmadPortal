@@ -161,12 +161,14 @@
 /* ---- Tabs ---- */
 
 .ui-tabs {
-  display: flex;
-  gap: 0.35rem;
+  display: inline-flex;
+  gap: 0.4rem;
   flex-wrap: wrap;
   margin-bottom: 1.25rem;
-  padding-bottom: 0.5rem;
-  border-bottom: var(--border-width) solid var(--border);
+  padding: 0.3rem;
+  border: var(--border-width) solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 55%, var(--bg));
 }
 
 .ui-tabs button {
@@ -175,9 +177,9 @@
   color: var(--muted);
   font: inherit;
   font-weight: 600;
-  padding: 0.45rem 0.8rem;
+  padding: 0.45rem 1rem;
   min-height: 40px;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   cursor: pointer;
   transition:
     color var(--transition),
@@ -191,7 +193,8 @@
 
 .ui-tabs button[aria-selected="true"] {
   color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 /* ---- Badges ---- */
