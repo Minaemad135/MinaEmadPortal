@@ -48,7 +48,14 @@ const FRAMES = {
   cry: ["reactions", [[2, 1]], 1000],
   thumbs: ["reactions", [[2, 2]], 1000],
   neutral: ["reactions", [[2, 3]], 1000],
-  sleep: ["reactions", [[3, 1]], 900],
+  sleep: [
+    "reactions",
+    [
+      [3, 1],
+      [3, 0],
+    ],
+    900,
+  ],
   walk: [
     "actions",
     [
@@ -184,14 +191,14 @@ export default function Pet() {
         if (!isLocked() && !state.hovering && !state.sleeping) {
           setAnimState("sleepy");
         }
-      }, 12000);
+      }, 8000);
 
       sleepTimer = setTimeout(() => {
         if (!isLocked() && !state.hovering) {
           state.sleeping = true;
           setAnimState("sleep");
         }
-      }, 20000);
+      }, 12000);
     }
 
     function startWalk(face) {
@@ -263,7 +270,7 @@ export default function Pet() {
       if (state.clicks >= 3) {
         state.clicks = 0;
         lock(1400);
-        setAnimState("laugh");
+        setAnimState("dance");
         settleAfterLock(1400);
       } else {
         lock(650);
