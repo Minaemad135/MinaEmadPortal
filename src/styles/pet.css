@@ -1,9 +1,9 @@
-/* Bottom-right pixel buddy */
+/* Pixel buddy */
 .pet {
   --cell: 128px;
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  left: 0;
+  top: 0;
   width: var(--cell);
   height: var(--cell);
   z-index: 30;
@@ -14,7 +14,7 @@
   touch-action: manipulation;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
   transition: filter 0.2s ease;
-  transform: scaleX(-1);
+  /* transform: scaleX(-1); */
 }
 
 .pet:hover {
@@ -23,7 +23,7 @@
 }
 
 .pet:focus-visible {
-  outline: 2px solid var(--accent, #38bdf8);
+  outline: 2px solid var(--accent, #343a3d);
   outline-offset: 4px;
   border-radius: 14px;
 }
@@ -40,7 +40,7 @@
   background-size: calc(var(--cell) * 8) calc(var(--cell) * 4);
   background-position: 0 0;
   image-rendering: pixelated;
-  transform: scaleX(1);
+  transform: scaleX(-1);
   transition: transform 0.12s ease;
 }
 
@@ -49,8 +49,62 @@
   background-size: calc(var(--cell) * 8) var(--cell);
 }
 
-.pet[data-face="left"] .pet-sprite {
-  transform: scaleX(-1);
+.pet[data-face="right"] .pet-sprite {
+  transform: scaleX(1);
+}
+
+/* Speech bubble */
+.pet-bubble {
+  position: absolute;
+  bottom: calc(100% - 10px);
+  z-index: 1;
+  max-width: min(15rem, calc(100vw - 3rem));
+  padding: 0.4rem 0.7rem;
+  background: var(--surface);
+  color: var(--text);
+  border: var(--border-width) solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: pet-bubble-in 0.15s ease;
+}
+
+.pet-bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-top-color: var(--surface);
+}
+
+.pet-bubble--left {
+  left: 0;
+}
+
+.pet-bubble--left::after {
+  left: 18px;
+}
+
+.pet-bubble--right {
+  right: 0;
+}
+
+.pet-bubble--right::after {
+  right: 18px;
+}
+
+@keyframes pet-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 @keyframes pet-poke {
@@ -72,8 +126,6 @@
 @media (max-width: 640px) {
   .pet {
     --cell: 96px;
-    right: 12px;
-    bottom: 12px;
   }
 }
 
