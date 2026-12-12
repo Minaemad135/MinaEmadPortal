@@ -32,21 +32,100 @@
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
 }
 
+/* Debug overlay (F3, dev only) */
+.pet-debug {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 50;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+/* Dust particles on takeoff & landing */
+.pet-dust {
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 0;
+  animation: pet-dust-fade 0.22s ease-out;
+}
+
+.pet-dust__particle {
+  width: 14px;
+  height: 14px;
+  background: var(--border, #d4c7b8);
+  border-radius: 50%;
+  opacity: 0.55;
+  animation: pet-dust-bounce 0.22s ease-out;
+}
+
+.pet-dust__particle:nth-child(2) {
+  width: 10px;
+  height: 10px;
+  margin-left: -6px;
+  animation-duration: 0.18s;
+}
+
+.pet-dust__particle:nth-child(3) {
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  animation-duration: 0.26s;
+}
+
+@keyframes pet-dust-fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pet-dust-bounce {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 0;
+  }
+  40% {
+    transform: translateY(-4px) scale(1.1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(6px) scale(0.4);
+    opacity: 0;
+  }
+}
+
 .pet-sprite {
   width: 100%;
   height: 100%;
-  background-image: url("../assets/pet/sheet_1_reactions.png");
   background-repeat: no-repeat;
-  background-size: calc(var(--cell) * 8) calc(var(--cell) * 4);
   background-position: 0 0;
   image-rendering: pixelated;
-  transform: scaleX(-1);
-  transition: transform 0.12s ease;
+}
+
+.pet[data-sheet="reactions"] .pet-sprite {
+  background-image: url("../assets/pet/clean/reactions.png");
 }
 
 .pet[data-sheet="actions"] .pet-sprite {
-  background-image: url("../assets/pet/sheet_2_actions.png");
-  background-size: calc(var(--cell) * 8) var(--cell);
+  background-image: url("../assets/pet/clean/actions.png");
 }
 
 .pet[data-face="right"] .pet-sprite {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FRAMES } from "../../lib/petFrames.js";
+import { FRAMES, SHEETS } from "../../lib/petFrames.js";
 
 function prefersReducedMotion() {
   return !!(
@@ -11,7 +11,8 @@ function prefersReducedMotion() {
 
 export default function PetSprite({ animation }) {
   const [index, setIndex] = useState(0);
-  const [, frames, speed] = FRAMES[animation] || FRAMES.idle;
+  const [sheetKey, frames, speed] = FRAMES[animation] || FRAMES.idle;
+  const sheet = SHEETS[sheetKey] || SHEETS.reactions;
 
   useEffect(() => {
     setIndex(0);
@@ -32,6 +33,7 @@ export default function PetSprite({ animation }) {
     <div
       className="pet-sprite"
       style={{
+        backgroundSize: `calc(var(--cell) * ${sheet.cols}) calc(var(--cell) * ${sheet.rows})`,
         backgroundPosition: `calc(var(--cell) * ${-cell[1]}) calc(var(--cell) * ${-cell[0]})`,
       }}
     />

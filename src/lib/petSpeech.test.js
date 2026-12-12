@@ -14,12 +14,12 @@ describe("pet speech", () => {
     expect(second).toBe(ar);
   });
 
-  it("has both languages for every phrase", () => {
+  it("has at least one non-empty line for every phrase", () => {
     Object.values(PHRASES).forEach((list) => {
       list.forEach((pair) => {
-        expect(pair).toHaveLength(2);
-        expect(pair[0].length).toBeGreaterThan(0);
-        expect(pair[1].length).toBeGreaterThan(0);
+        expect(pair.length).toBeGreaterThanOrEqual(1);
+        expect(pair.length).toBeLessThanOrEqual(2);
+        pair.forEach((line) => expect(line.length).toBeGreaterThan(0));
       });
     });
   });

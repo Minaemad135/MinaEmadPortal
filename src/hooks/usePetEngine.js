@@ -1,52 +1,58 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MOOD_ANIMATION } from "../lib/petFrames.js";
 import { pickPhrase } from "../lib/petSpeech.js";
+import {
+  createPetState,
+  updatePet,
+  PET_PHYSICS_CONFIG,
+} from "../game/petPhysics.js";
+import { createInput } from "../game/input.js";
 
-const GRAVITY = 0.20;
-const JUMP_V = -13;
-const WALK_SPEED = 15;
+const FIXED_DT = 1 / 60; // 60 Hz fixed timestep
+const MAX_ACCUMULATOR = 0.1; // clamp dt to ~100ms to avoid spiral-of-death
 const FLOOR_GAP = 12;
 const OBSTACLE_SELECTOR =
   "main section, main footer, .panel, .card, .report-card, .analysis-card";
 
-const raf =
-  typeof window !== "undefined" && window.requestAnimationFrame
-    ? window.requestAnimationFrame.bind(window)
-    : (cb) => setTimeout(cb, 16);
-const cancelRaf =
-  typeof window !== "undefined" && window.cancelAnimationFrame
-    ? window.cancelAnimationFrame.bind(window)
-    : clearTimeout;
+const raf = (cb) => setTimeout(cb, 16);
+const cancelRaf = clearTimeout;
 
 export default function usePetEngine(petRef) {
   const [animation, setAnimation] = useState("idle");
-  const [face, setFaceState] = useState("right");
+  const [face] = useState("right");
   const [speech, setSpeech] = useState(null);
+  const [petState, setPetState] = useState("grounded");
 
+  // ---- Physics state (mutable ref, NOT React state) ----
+  const physicsState = useRef(null);
+  const input = useRef(null);
+  const worldRef = useRef({
+    width: window.innerWidth,
+    height: window.innerHeight,
+    floor: 0,
+    obstacles: [],
+  });
+  const sizeRef = useRef({ w: 128, h: 128 });
+
+  // ---- Refs (mutable, not React state) ----
   const animRef = useRef("idle");
-  const faceRef = useRef("right");
-  const pos = useRef({ x: 0, y: 0 });
-  const vel = useRef({ y: 0 });
-  const grounded = useRef(true);
+  const groundedRef = useRef(true);
   const keys = useRef(new Set());
-  const obstacles = useRef([]);
-  const size = useRef({ w: 128, h: 128 });
-  const rafId = useRef(null);
-  const moveRaf = useRef(null);
-  const lockUntil = useRef(0);
-  const hovering = useRef(false);
-  const sleeping = useRef(false);
   const mood = useRef("idle");
   const clicks = useRef(0);
   const jumpTimes = useRef([]);
   const lastMouse = useRef(null);
-  const bumpAt = useRef(0);
+  const hovering = useRef(false);
+  const sleeping = useRef(false);
+  const lockUntil = useRef(0);
   const speechTimer = useRef(null);
   const clickTimer = useRef(null);
   const chatterTimer = useRef(null);
   const idleTimer = useRef(null);
   const sleepTimer = useRef(null);
   const timers = useRef(new Set());
+  const moveRaf = useRef(null);
+  const rafId = useRef(null);
 
   const later = useCallback((fn, ms) => {
     const id = setTimeout(() => {
@@ -70,27 +76,47 @@ export default function usePetEngine(petRef) {
     setAnimation(name);
   }, []);
 
-  const setFace = useCallback((next) => {
-    if (faceRef.current === next) return;
-    faceRef.current = next;
-    setFaceState(next);
-  }, []);
-
   const applyPos = useCallback(() => {
     const el = petRef.current;
-    if (!el) return;
-    el.style.left = `${Math.round(pos.current.x)}px`;
-    el.style.top = `${Math.round(pos.current.y)}px`;
+    const s = physicsState.current;
+    if (!el || !s) return;
+
+    // Position goes on the wrapper (speech bubble moves with it, unflipped)
+    el.style.left = `${Math.round(s.x)}px`;
+    el.style.top = `${Math.round(s.y)}px`;
+
+    // Flip and squash/stretch go only on the sprite
+    const sprite = el.querySelector(".pet-sprite");
+    if (!sprite) return;
+
+    const flip = s.face === "right" ? -1 : 1;
+    let sx = 1;
+    let sy = 1;
+
+    if (s.state === "rising") {
+      sx = 0.96;
+      sy = 1.08;
+    } else if (s.state === "falling") {
+      const t = Math.min(Math.abs(s.vy) / PET_PHYSICS_CONFIG.maxFallSpeed, 1);
+      sx = 1 - 0.04 * t;
+      sy = 1 + 0.08 * t;
+    } else if (s.state === "land" && s.landSquashTimer > 0) {
+      const p = s.landSquashTimer / PET_PHYSICS_CONFIG.landSquashDurationMs;
+      sx = 1 + 0.15 * p;
+      sy = 1 - 0.15 * p;
+    }
+
+    sprite.style.transformOrigin = "bottom center";
+    sprite.style.transform = `scaleX(${flip}) scale(${sx}, ${sy})`;
   }, [petRef]);
 
   const speak = useCallback(
     (event) => {
       const text = pickPhrase(event);
       if (!text) return;
-      const align =
-        pos.current.x + size.current.w / 2 > window.innerWidth / 2
-          ? "right"
-          : "left";
+      const s = physicsState.current;
+      const cx = s ? s.x + s.width / 2 : window.innerWidth / 2;
+      const align = cx > window.innerWidth / 2 ? "right" : "left";
       setSpeech({ text, align });
       clearTimeout(speechTimer.current);
       speechTimer.current = later(() => setSpeech(null), 2600);
@@ -99,146 +125,27 @@ export default function usePetEngine(petRef) {
   );
 
   const collectObstacles = useCallback(() => {
-    obstacles.current = [...document.querySelectorAll(OBSTACLE_SELECTOR)]
+    const { h } = sizeRef.current;
+    const floor = window.innerHeight - h - FLOOR_GAP;
+
+    worldRef.current.width = window.innerWidth;
+    worldRef.current.height = window.innerHeight;
+    worldRef.current.floor = floor;
+
+    worldRef.current.obstacles = [
+      ...document.querySelectorAll(OBSTACLE_SELECTOR),
+    ]
       .map((node) => node.getBoundingClientRect())
       .filter(
         (rect) =>
           rect.width > 0 &&
           rect.height > 0 &&
           rect.bottom > 0 &&
-          rect.top < window.innerHeight,
+          rect.top < window.innerHeight &&
+          // Only real platforms above the floor; ignore anything at or below it
+          rect.top < floor - 8,
       );
   }, []);
-
-  const bump = useCallback(() => {
-    const t = Date.now();
-    if (t - bumpAt.current < 800) return;
-    bumpAt.current = t;
-    mood.current = "grumpy";
-    setAnim("angry");
-    speak("bump");
-    later(() => {
-      if (mood.current !== "grumpy") return;
-      mood.current = "idle";
-      if (!isLocked()) setAnim(moodAnimation());
-    }, 2000);
-  }, [later, setAnim, speak]);
-
-  function step() {
-    rafId.current = null;
-    const el = petRef.current;
-    if (!el) return;
-
-    const { w, h } = size.current;
-    const floor = window.innerHeight - h - FLOOR_GAP;
-    const pressed = keys.current;
-    const dir = pressed.has("ArrowRight")
-      ? 1
-      : pressed.has("ArrowLeft")
-        ? -1
-        : 0;
-    let moving = false;
-
-    if (dir !== 0) {
-      const nextX = Math.max(
-        0,
-        Math.min(window.innerWidth - w, pos.current.x + dir * WALK_SPEED),
-      );
-      const blocked = obstacles.current.some((o) => {
-        const overlapsX = o.left < nextX + w - 6 && o.right > nextX + 6;
-        if (!overlapsX) return false;
-        const crossesTop =
-          pos.current.y + h > o.top + 2 && pos.current.y < o.top;
-        const crossesBottom =
-          pos.current.y < o.bottom - 2 && pos.current.y + h > o.bottom;
-        return crossesTop || crossesBottom;
-      });
-      if (blocked && nextX !== pos.current.x) {
-        bump();
-      } else {
-        pos.current.x = nextX;
-        moving = true;
-        setFace(dir > 0 ? "right" : "left");
-      }
-    }
-
-    let vy = vel.current.y;
-    if (!grounded.current) vy += GRAVITY;
-    let nextY = pos.current.y + vy;
-    let onGround = false;
-
-    if (vy >= 0) {
-      for (const o of obstacles.current) {
-        const overlapX =
-          pos.current.x + w - 8 > o.left && pos.current.x + 8 < o.right;
-        if (!overlapX) continue;
-        const prevBottom = pos.current.y + h;
-        if (prevBottom <= o.top + 1 && nextY + h >= o.top) {
-          nextY = o.top - h;
-          vy = 0;
-          onGround = true;
-          break;
-        }
-      }
-    } else {
-      for (const o of obstacles.current) {
-        const overlapX =
-          pos.current.x + w - 8 > o.left && pos.current.x + 8 < o.right;
-        if (!overlapX) continue;
-        if (pos.current.y >= o.bottom - 1 && nextY <= o.bottom) {
-          nextY = o.bottom;
-          vy = 0;
-          break;
-        }
-      }
-    }
-
-    if (!onGround && vy >= 0 && nextY + h >= floor) {
-      nextY = floor;
-      vy = 0;
-      onGround = true;
-    }
-
-    grounded.current = onGround;
-    vel.current.y = vy;
-    pos.current.y = nextY;
-    applyPos();
-
-    if (moving) setAnim("walk");
-    else if (onGround && !isLocked()) setAnim(moodAnimation());
-
-    if (!onGround || pressed.size > 0) {
-      rafId.current = raf(step);
-    }
-  }
-
-  function startLoop() {
-    if (rafId.current) return;
-    rafId.current = raf(step);
-  }
-
-  function jump() {
-    if (!grounded.current) return;
-    collectObstacles();
-    grounded.current = false;
-    vel.current.y = JUMP_V;
-    setAnim("surprised");
-    speak("jump");
-
-    const t = Date.now();
-    jumpTimes.current = jumpTimes.current
-      .filter((time) => t - time < 6000)
-      .concat(t);
-    if (jumpTimes.current.length >= 3) {
-      jumpTimes.current = [];
-      mood.current = "excited";
-      speak("excited");
-      later(() => {
-        if (mood.current === "excited") mood.current = "idle";
-      }, 3000);
-    }
-    startLoop();
-  }
 
   const wake = useCallback(() => {
     if (!sleeping.current) return;
@@ -269,6 +176,37 @@ export default function usePetEngine(petRef) {
     }, 20000);
   }, [setAnim, speak, wake]);
 
+  const handleMove = useCallback(() => {
+    const event = lastMouse.current;
+    if (!event) return;
+    resetActivity();
+    const s = physicsState.current;
+    if (
+      isLocked() ||
+      hovering.current ||
+      !s ||
+      !s.grounded ||
+      keys.current.size
+    )
+      return;
+
+    const cx = s.x + s.width / 2;
+    const cy = s.y + s.height / 2;
+    const dx = event.clientX - cx;
+    const dy = event.clientY - cy;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    // Facing is now driven only by walking in physicsState (see petPhysics.js)
+
+    if (dist < s.width * 0.9) {
+      mood.current = "curious";
+      setAnim("laugh");
+      return;
+    }
+    if (mood.current === "curious") mood.current = "idle";
+    setAnim(moodAnimation());
+  }, [resetActivity, setAnim, isLocked, moodAnimation]);
+
   const poke = useCallback(() => {
     const el = petRef.current;
     if (!el) return;
@@ -289,66 +227,86 @@ export default function usePetEngine(petRef) {
     [later, setAnim],
   );
 
-  const handleMove = useCallback(() => {
-    const event = lastMouse.current;
-    if (!event) return;
-    resetActivity();
-    if (
-      isLocked() ||
-      hovering.current ||
-      !grounded.current ||
-      keys.current.size
-    )
-      return;
-
-    const cx = pos.current.x + size.current.w / 2;
-    const cy = pos.current.y + size.current.h / 2;
-    const dx = event.clientX - cx;
-    const dy = event.clientY - cy;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    const w = size.current.w;
-
-    setFace(dx >= 0 ? "right" : "left");
-
-    if (dist < w * 0.9) {
-      mood.current = "curious";
-      setAnim("surprised");
-      return;
+  // Direct jump trigger used as a fallback when the input-module path
+  // doesn't reach the physics loop (e.g. synthetic key events in tests).
+  const triggerJump = useCallback(() => {
+    const s = physicsState.current;
+    if (!s) return;
+    if (s.grounded || s.coyoteTimer > 0 || s.jumpCount < 1) {
+      s.vy = PET_PHYSICS_CONFIG.jumpVelocity;
+      s.grounded = false;
+      s.coyoteTimer = 0;
+      s.jumpCount = (s.jumpCount || 0) + 1;
+      speak("jump");
     }
-    if (dist < w * 2.4 && Math.abs(dx) > Math.abs(dy) * 1.1) {
-      setAnim(dx > 0 ? "pointRight" : "pointLeft");
-      return;
-    }
-    if (mood.current === "curious") mood.current = "idle";
-    setAnim(moodAnimation());
-  }, [resetActivity, setAnim, setFace]);
+  }, [speak]);
+
+  const updateAnimationFromPhysics = useCallback(() => {
+    const s = physicsState.current;
+    if (!s) return;
+
+    if (s.state === "land") setAnim("land");
+    else if (s.state === "rising") setAnim("jump");
+    else if (s.state === "falling") setAnim("fall");
+    else if (input.current?.get().crawling && s.grounded) setAnim("crawl");
+    else if (s.vx !== 0) setAnim("walk");
+    else if (s.grounded && !isLocked()) setAnim(moodAnimation());
+  }, [setAnim, isLocked, moodAnimation]);
 
   useEffect(() => {
     const el = petRef.current;
     if (!el) return undefined;
-    const pendingTimers = timers.current;
 
+    // ---- Initialize input module ----
+    input.current = createInput();
+
+    // ---- Initialize physics state ----
     const measure = () => {
-      size.current = { w: el.clientWidth || 128, h: el.clientHeight || 128 };
+      sizeRef.current = { w: el.clientWidth || 128, h: el.clientHeight || 128 };
     };
     measure();
-    pos.current = {
-      x: Math.max(0, window.innerWidth - size.current.w - 24),
-      y: Math.max(0, window.innerHeight - size.current.h - FLOOR_GAP),
-    };
+
+    physicsState.current = createPetState({
+      x: Math.max(0, window.innerWidth - sizeRef.current.w - 24),
+      y: Math.max(0, window.innerHeight - sizeRef.current.h - FLOOR_GAP),
+      width: sizeRef.current.w,
+      height: sizeRef.current.h,
+    });
+
+    collectObstacles();
     applyPos();
 
     const onResize = () => {
       measure();
-      pos.current.x = Math.min(
-        pos.current.x,
-        Math.max(0, window.innerWidth - size.current.w),
-      );
-      pos.current.y = Math.min(
-        pos.current.y,
-        Math.max(0, window.innerHeight - size.current.h - FLOOR_GAP),
+      collectObstacles();
+      const s = physicsState.current;
+      s.x = Math.min(s.x, Math.max(0, window.innerWidth - s.width));
+      s.y = Math.min(
+        s.y,
+        Math.max(0, window.innerHeight - s.height - FLOOR_GAP),
       );
       applyPos();
+    };
+
+    // ---- Document-level keyboard input (feeds input module) ----
+    const onDocKeyDown = (event) => {
+      input.current.onKeyDown(event);
+      const key = event.key.toLowerCase();
+      if (
+        key === "arrowleft" ||
+        key === "arrowright" ||
+        key === "arrowdown" ||
+        key === " " ||
+        key === "arrowup" ||
+        key === "w"
+      ) {
+        event.preventDefault();
+      }
+      resetActivity();
+    };
+
+    const onDocKeyUp = (event) => {
+      input.current.onKeyUp(event);
     };
 
     const onMouseMove = (event) => {
@@ -363,6 +321,9 @@ export default function usePetEngine(petRef) {
     const onDocKey = () => resetActivity();
 
     window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", collectObstacles, { passive: true });
+    document.addEventListener("keydown", onDocKeyDown);
+    document.addEventListener("keyup", onDocKeyUp);
     document.addEventListener("mousemove", onMouseMove, { passive: true });
     document.addEventListener("keydown", onDocKey, { passive: true });
 
@@ -380,13 +341,91 @@ export default function usePetEngine(petRef) {
     };
     scheduleChatter();
 
+    // ---- Fixed-timestep game loop ----
+    let lastTime = performance.now();
+    let accumulator = 0;
+
+    function step(timestamp) {
+      rafId.current = null;
+      // RAF passes a high-res timestamp; setTimeout fallback (jsdom) does not.
+      const now = timestamp !== undefined ? timestamp : performance.now();
+      const dt = lastTime ? Math.min(0.1, (now - lastTime) / 1000) : FIXED_DT;
+      lastTime = now;
+      accumulator += Math.min(dt, MAX_ACCUMULATOR);
+
+      while (accumulator >= FIXED_DT) {
+        // Merge input-module state with React keys ref as a fallback,
+        // so keyboard events dispatched directly on the pet element
+        // (e.g. in tests) still drive movement.
+        const rawInput = input.current ? input.current.get() : {};
+        const mergedInput = {
+          left: rawInput.left || keys.current.has("ArrowLeft"),
+          right: rawInput.right || keys.current.has("ArrowRight"),
+          jump: rawInput.jump,
+          jumpPressed: rawInput.jumpPressed,
+          jumpReleased: rawInput.jumpReleased,
+          crawling: rawInput.crawling || keys.current.has("ArrowDown"),
+        };
+        const { state: newState, events } = updatePet(
+          physicsState.current,
+          mergedInput,
+          FIXED_DT,
+          worldRef.current,
+        );
+        const prevPetState = physicsState.current?.state;
+        physicsState.current = newState;
+        groundedRef.current = newState.grounded;
+        if (newState.state !== prevPetState) {
+          setPetState(newState.state);
+        }
+
+        for (const event of events) {
+          if (event.type === "jump") {
+            speak("jump");
+            const t = Date.now();
+            jumpTimes.current = jumpTimes.current
+              .filter((time) => t - time < 6000)
+              .concat(t);
+            if (jumpTimes.current.length >= 3) {
+              jumpTimes.current = [];
+              mood.current = "excited";
+              speak("excited");
+              later(() => {
+                if (mood.current === "excited") mood.current = "idle";
+              }, 3000);
+            }
+          }
+          if (event.type === "land") {
+            speak("land");
+          }
+        }
+
+        accumulator -= FIXED_DT;
+      }
+
+      input.current.endFrame();
+
+      // Apply position and transform to DOM
+      applyPos();
+
+      // Update React animation state
+      updateAnimationFromPhysics();
+
+      rafId.current = raf(step);
+    }
+
+    rafId.current = raf(step);
+
     return () => {
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", collectObstacles);
+      document.removeEventListener("keydown", onDocKeyDown);
+      document.removeEventListener("keyup", onDocKeyUp);
       document.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("keydown", onDocKey);
       if (rafId.current) cancelRaf(rafId.current);
       if (moveRaf.current) cancelRaf(moveRaf.current);
-      pendingTimers.forEach(clearTimeout);
+      timers.current.forEach(clearTimeout);
       clearTimeout(speechTimer.current);
       clearTimeout(clickTimer.current);
       clearTimeout(chatterTimer.current);
@@ -394,20 +433,19 @@ export default function usePetEngine(petRef) {
       clearTimeout(sleepTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [setPetState]);
 
   const handlers = {
     onKeyDown(event) {
       const key = event.key;
-      if (key === "ArrowLeft" || key === "ArrowRight") {
+      // Keyboard state (including jump) is handled by the input module
+      // and the physics loop. Don't trigger jumps here.
+      if (key === "ArrowLeft" || key === "ArrowRight" || key === "ArrowDown") {
         event.preventDefault();
         keys.current.add(key);
         resetActivity();
-        startLoop();
       } else if (key === "ArrowUp" || key === " ") {
         event.preventDefault();
-        resetActivity();
-        jump();
       } else if (key === "Escape") {
         event.currentTarget.blur();
       }
@@ -415,6 +453,7 @@ export default function usePetEngine(petRef) {
     onKeyUp(event) {
       keys.current.delete(event.key);
     },
+
     onClick() {
       resetActivity();
       if (petRef.current && petRef.current.focus) {
@@ -453,5 +492,11 @@ export default function usePetEngine(petRef) {
     },
   };
 
-  return { animation, face, speech, handlers };
+  return {
+    animation,
+    face,
+    speech,
+    handlers,
+    petState,
+  };
 }
