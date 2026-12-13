@@ -227,20 +227,6 @@ export default function usePetEngine(petRef) {
     [later, setAnim],
   );
 
-  // Direct jump trigger used as a fallback when the input-module path
-  // doesn't reach the physics loop (e.g. synthetic key events in tests).
-  const triggerJump = useCallback(() => {
-    const s = physicsState.current;
-    if (!s) return;
-    if (s.grounded || s.coyoteTimer > 0 || s.jumpCount < 1) {
-      s.vy = PET_PHYSICS_CONFIG.jumpVelocity;
-      s.grounded = false;
-      s.coyoteTimer = 0;
-      s.jumpCount = (s.jumpCount || 0) + 1;
-      speak("jump");
-    }
-  }, [speak]);
-
   const updateAnimationFromPhysics = useCallback(() => {
     const s = physicsState.current;
     if (!s) return;
@@ -388,10 +374,10 @@ export default function usePetEngine(petRef) {
               .concat(t);
             if (jumpTimes.current.length >= 3) {
               jumpTimes.current = [];
-              mood.current = "excited";
-              speak("excited");
+              mood.current = "idle";
+              speak("idle");
               later(() => {
-                if (mood.current === "excited") mood.current = "idle";
+                if (mood.current === "idle") mood.current = "idle";
               }, 3000);
             }
           }

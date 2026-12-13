@@ -19,7 +19,7 @@ export default function AuthGate({ children }) {
     return (
       <div className="page-loading" role="status">
         <div className="auth-spinner" />
-        <p className="page-loading-text">Loading accounts and roles…</p>
+        <p className="page-loading-text">Loading...</p>
       </div>
     );
   }

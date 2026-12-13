@@ -31,7 +31,7 @@ export const PET_PHYSICS_CONFIG = {
   // Horizontal walk speed in px/s
   walkSpeed: 600,
   // Double jump: disabled for now. count = total jumps allowed in the air.
-  doubleJump: { enabled: true, count: 3 },
+  doubleJump: { enabled: true, count: 10 },
 };
 
 // Must match FLOOR_GAP in usePetEngine.js
