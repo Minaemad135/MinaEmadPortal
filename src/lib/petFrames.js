@@ -77,13 +77,7 @@ export const FRAMES = {
   happy2: ["actions", [[1, 0]], 900],
   hop: ["actions", [[1, 1]], 500],
   jump: ["actions", [[1, 1]], 500],
-  fall: [
-    "actions",
-    [
-      [1, 7],
-    ],
-    140,
-  ],
+  fall: ["actions", [[1, 7]], 140],
   land: ["actions", [[2, 0]], 300],
   celebrate: [
     "actions",

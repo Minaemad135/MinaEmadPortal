@@ -2,6 +2,9 @@
 // All functions are testable without React or the DOM.
 // Units: pixels and seconds.
 //
+// States: idle | run | rising | falling | wallslide | land
+// Events: "jump", "wallJump", "land" (with impactSpeed)
+//
 // Note: `floor` in the world object is the pet's TOP position when it rests
 // on the floor. The pet's feet are at floor + height.
 
@@ -12,7 +15,7 @@ export const PET_PHYSICS_CONFIG = {
   fallGravityMultiplier: 1.5,
   // Initial upward jump speed in px/s (negative = up).
   // Peak height ≈ jumpVelocity² / (2 * gravity) ≈ 162px.
-  jumpVelocity: -540,
+  jumpVelocity: -700,
   // Terminal fall speed in px/s
   maxFallSpeed: 800,
   // Near the apex (|vy| below this), use reduced gravity for a short hang
@@ -31,7 +34,17 @@ export const PET_PHYSICS_CONFIG = {
   // Horizontal walk speed in px/s
   walkSpeed: 600,
   // Double jump: disabled for now. count = total jumps allowed in the air.
-  doubleJump: { enabled: true, count: 10 },
+  doubleJump: { enabled: true, count: 5 },
+  // Wall slide: cap fall speed while sliding down a wall (px/s)
+  wallSlideSpeed: 80,
+  // Wall jump: upward impulse (px/s, negative = up)
+  wallJumpVelocityY: -800,
+  // Wall jump: horizontal push away from wall (px/s)
+  wallJumpVelocityX: 500,
+  // Wall jump: ms horizontal input is locked after pushing off
+  wallJumpLockMs: 300,
+  // Wall grace: ms a wall jump is still allowed after leaving a wall
+  wallGraceMs: 100,
 };
 
 // Must match FLOOR_GAP in usePetEngine.js
@@ -89,6 +102,10 @@ export function createPetState({
     coyoteTimer: 0, // ms left to jump after leaving a ledge
     jumpBufferTimer: 0, // ms left for a buffered jump press
     landSquashTimer: 0, // ms left on the landing squash
+    wallSide: null, // "left" | "right" | null — wall the pet is touching
+    wallGraceTimer: 0, // ms left to wall-jump after leaving a wall
+    wallLockTimer: 0, // ms left on horizontal input lock after wall jump
+    lastWallSide: null, // side of the wall most recently touched (for grace)
   };
 }
 
@@ -97,7 +114,7 @@ export function createPetState({
 // ----------------------------------------------------------------
 
 // Advances the pet by dt seconds. Pure: same inputs give same outputs.
-// Returns { state, events }. Events: "jump", "land" (with impactSpeed).
+// Returns { state, events }. Events: "jump", "wallJump", "land" (with impactSpeed).
 export function updatePet(state, input, dt, world) {
   const cfg = PET_PHYSICS_CONFIG;
   const s = { ...state };
@@ -114,6 +131,8 @@ export function updatePet(state, input, dt, world) {
   s.coyoteTimer = Math.max(0, s.coyoteTimer - ms);
   s.jumpBufferTimer = Math.max(0, s.jumpBufferTimer - ms);
   s.landSquashTimer = Math.max(0, s.landSquashTimer - ms);
+  s.wallGraceTimer = Math.max(0, s.wallGraceTimer - ms);
+  s.wallLockTimer = Math.max(0, s.wallLockTimer - ms);
 
   let onGround = s.grounded;
 
@@ -188,14 +207,82 @@ export function updatePet(state, input, dt, world) {
     s.landSquashTimer = cfg.landSquashDurationMs;
   }
 
+  // --- Wall detection (airborne only) ---
+  // Use the middle of the pet for the vertical check so head/foot grazes
+  // don't count as wall touches.
+  let wallSide = null;
+  if (!onGround) {
+    const petMidTop = s.y + 16;
+    const petMidBottom = s.y + ph - 16;
+
+    for (const obs of obstacles) {
+      if (isFullScreenWrapper(obs, sw, sh)) continue;
+      // Vertical overlap: middle of pet vs obstacle
+      if (petMidBottom <= obs.top || petMidTop >= obs.bottom) continue;
+
+      // Wall on right: pet's right edge within 2px of obstacle's left edge
+      const distRight = obs.left - (s.x + pw);
+      if (distRight > -2 && distRight <= 2 && obs.left > s.x) {
+        wallSide = "right";
+      }
+      // Wall on left: pet's left edge within 2px of obstacle's right edge
+      const distLeft = s.x - obs.right;
+      if (distLeft > -2 && distLeft <= 2 && s.x > obs.right) {
+        wallSide = "left";
+      }
+    }
+
+    // Screen edges
+    if (s.x <= 2) wallSide = "left";
+    if (s.x + pw >= sw - 2) wallSide = "right";
+  }
+
+  // Wall grace: leaving a wall starts the grace window
+  const wasTouchingWall = s.wallSide !== null;
+  if (wasTouchingWall && wallSide === null) {
+    s.wallGraceTimer = cfg.wallGraceMs;
+    s.lastWallSide = s.wallSide;
+  }
+  s.wallSide = wallSide;
+
+  // Reset wall state when grounded
+  if (onGround) {
+    s.wallSide = null;
+    s.wallGraceTimer = 0;
+    s.wallLockTimer = 0;
+  }
+
+  // --- Wall slide: cap fall speed while sliding down a wall ---
+  if (s.wallSide && vy > 0 && vy > cfg.wallSlideSpeed) {
+    vy = cfg.wallSlideSpeed;
+  }
+
   // --- Jump input (press edge only) ---
+  let vx = 0;
+  let justWallJumped = false;
   const dj = cfg.doubleJump;
   const maxJumps = dj.enabled ? dj.count : 1;
   const canJump =
     onGround || s.coyoteTimer > 0 || (dj.enabled && s.jumpCount < maxJumps);
 
   if (input.jumpPressed) {
-    if (canJump && s.jumpCount < maxJumps) {
+    const isWallJump = !onGround && (wallSide !== null || s.wallGraceTimer > 0);
+    if (isWallJump) {
+      const side = wallSide || s.lastWallSide || "right";
+      const pushDir = side === "left" ? 1 : -1; // push away from wall
+      vy = cfg.wallJumpVelocityY;
+      vx = pushDir * cfg.wallJumpVelocityX;
+      s.wallLockTimer = cfg.wallJumpLockMs;
+      s.wallSide = null;
+      s.wallGraceTimer = 0;
+      s.face = pushDir > 0 ? "right" : "left";
+      // Wall jump resets jumpCount to 1 so one more double jump
+      // (if enabled) is still available after the wall jump.
+      s.jumpCount = 1;
+      justWallJumped = true;
+      events.push({ type: "wallJump" });
+      events.push({ type: "jump" });
+    } else if (canJump && s.jumpCount < maxJumps) {
       vy = cfg.jumpVelocity;
       onGround = false;
       s.coyoteTimer = 0;
@@ -221,11 +308,16 @@ export function updatePet(state, input, dt, world) {
   }
 
   // --- Horizontal movement (separate from vertical) ---
-  let vx = 0;
   let moveSpeed = cfg.walkSpeed;
   if (input.crawling) moveSpeed *= 0.5;
-  if (input.left) vx = -moveSpeed;
-  if (input.right) vx = moveSpeed;
+
+  if (s.wallLockTimer > 0 && !justWallJumped) {
+    // Locked: ignore horizontal input, keep wall jump push velocity
+    vx = s.vx;
+  } else {
+    if (input.left) vx = -moveSpeed;
+    if (input.right) vx = moveSpeed;
+  }
   let nextX = s.x + vx * dt;
   nextX = Math.max(0, Math.min(sw - pw, nextX));
 
@@ -242,6 +334,8 @@ export function updatePet(state, input, dt, world) {
     else if (input.left || input.right) s.state = "run";
     else s.state = "idle";
     s.jumpCount = 0;
+  } else if (s.wallSide && vy > 0) {
+    s.state = "wallslide";
   } else {
     s.state = vy < 0 ? "rising" : "falling";
   }

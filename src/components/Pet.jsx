@@ -10,7 +10,16 @@ export default function Pet() {
   const [dust, setDust] = useState({ x: 0, show: false });
   const [prevState, setPrevState] = useState("idle");
   const [debug, setDebug] = useState(false);
-  const { animation, face, speech, handlers, petState } = usePetEngine(petRef);
+  const {
+    animation,
+    face,
+    speech,
+    handlers,
+    petState,
+    wallSide,
+    wallGraceTimer,
+    wallLockTimer,
+  } = usePetEngine(petRef);
   const sheet = (FRAMES[animation] || FRAMES.idle)[0];
 
   const triggerDust = useCallback(() => {
@@ -82,6 +91,9 @@ export default function Pet() {
           <div>state: {petState}</div>
           <div>face: {face}</div>
           <div>anim: {animation}</div>
+          <div>wallSide: {wallSide ?? "-"}</div>
+          <div>wallGrace: {wallGraceTimer}</div>
+          <div>wallLock: {wallLockTimer}</div>
         </div>
       )}
     </div>

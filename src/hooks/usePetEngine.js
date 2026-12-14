@@ -22,6 +22,9 @@ export default function usePetEngine(petRef) {
   const [face] = useState("right");
   const [speech, setSpeech] = useState(null);
   const [petState, setPetState] = useState("grounded");
+  const [wallSide, setWallSide] = useState(null);
+  const [wallGraceTimer, setWallGraceTimer] = useState(0);
+  const [wallLockTimer, setWallLockTimer] = useState(0);
 
   // ---- Physics state (mutable ref, NOT React state) ----
   const physicsState = useRef(null);
@@ -92,6 +95,7 @@ export default function usePetEngine(petRef) {
     const flip = s.face === "right" ? -1 : 1;
     let sx = 1;
     let sy = 1;
+    let rotation = 0;
 
     if (s.state === "rising") {
       sx = 0.96;
@@ -104,10 +108,13 @@ export default function usePetEngine(petRef) {
       const p = s.landSquashTimer / PET_PHYSICS_CONFIG.landSquashDurationMs;
       sx = 1 + 0.15 * p;
       sy = 1 - 0.15 * p;
+    } else if (s.state === "wallslide") {
+      // Lean into the wall being slid down
+      rotation = s.wallSide === "left" ? 6 : -6;
     }
 
     sprite.style.transformOrigin = "bottom center";
-    sprite.style.transform = `scaleX(${flip}) scale(${sx}, ${sy})`;
+    sprite.style.transform = `scaleX(${flip}) scale(${sx}, ${sy}) rotate(${rotation}deg)`;
   }, [petRef]);
 
   const speak = useCallback(
@@ -234,6 +241,7 @@ export default function usePetEngine(petRef) {
     if (s.state === "land") setAnim("land");
     else if (s.state === "rising") setAnim("jump");
     else if (s.state === "falling") setAnim("fall");
+    else if (s.state === "wallslide") setAnim("fall");
     else if (input.current?.get().crawling && s.grounded) setAnim("crawl");
     else if (s.vx !== 0) setAnim("walk");
     else if (s.grounded && !isLocked()) setAnim(moodAnimation());
@@ -364,6 +372,13 @@ export default function usePetEngine(petRef) {
         if (newState.state !== prevPetState) {
           setPetState(newState.state);
         }
+        if (newState.wallSide !== wallSide) setWallSide(newState.wallSide);
+        if (newState.wallGraceTimer !== wallGraceTimer) {
+          setWallGraceTimer(newState.wallGraceTimer);
+        }
+        if (newState.wallLockTimer !== wallLockTimer) {
+          setWallLockTimer(newState.wallLockTimer);
+        }
 
         for (const event of events) {
           if (event.type === "jump") {
@@ -380,6 +395,9 @@ export default function usePetEngine(petRef) {
                 if (mood.current === "idle") mood.current = "idle";
               }, 3000);
             }
+          }
+          if (event.type === "wallJump") {
+            speak("wallJump");
           }
           if (event.type === "land") {
             speak("land");
@@ -424,14 +442,16 @@ export default function usePetEngine(petRef) {
   const handlers = {
     onKeyDown(event) {
       const key = event.key;
-      // Keyboard state (including jump) is handled by the input module
-      // and the physics loop. Don't trigger jumps here.
+      // Feed the input module so physics can read jump/move/crawl state
+      input.current?.onKeyDown(event);
       if (key === "ArrowLeft" || key === "ArrowRight" || key === "ArrowDown") {
         event.preventDefault();
         keys.current.add(key);
         resetActivity();
       } else if (key === "ArrowUp" || key === " ") {
         event.preventDefault();
+        resetActivity();
+        setAnim("jump");
       } else if (key === "Escape") {
         event.currentTarget.blur();
       }
@@ -484,5 +504,8 @@ export default function usePetEngine(petRef) {
     speech,
     handlers,
     petState,
+    wallSide,
+    wallGraceTimer,
+    wallLockTimer,
   };
 }
