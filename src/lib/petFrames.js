@@ -4,6 +4,7 @@
 export const SHEETS = {
   reactions: { cols: 8, rows: 3, cellRatio: 1 },
   actions: { cols: 8, rows: 3, cellRatio: 1 },
+  wall: { cols: 1, rows: 1, cellRatio: 1 },
 };
 
 // Sheet `reactions` (clean/reactions.png) — 8 x 3
@@ -109,6 +110,7 @@ export const FRAMES = {
   point: ["actions", [[2, 6]], 900],
   pointWalk: ["actions", [[2, 6]], 500],
   wave: ["actions", [[2, 7]], 400],
+  wallslide: ["wall", [[0, 0]], 500],
 };
 
 export const MOOD_ANIMATION = {

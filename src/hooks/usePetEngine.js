@@ -19,7 +19,7 @@ const cancelRaf = clearTimeout;
 
 export default function usePetEngine(petRef) {
   const [animation, setAnimation] = useState("idle");
-  const [face] = useState("right");
+  const [face, setFaceState] = useState("right");
   const [speech, setSpeech] = useState(null);
   const [petState, setPetState] = useState("grounded");
   const [wallSide, setWallSide] = useState(null);
@@ -88,11 +88,20 @@ export default function usePetEngine(petRef) {
     el.style.left = `${Math.round(s.x)}px`;
     el.style.top = `${Math.round(s.y)}px`;
 
-    // Flip and squash/stretch go only on the sprite
+    // Flip, squash/stretch and lean go only on the sprite
     const sprite = el.querySelector(".pet-sprite");
     if (!sprite) return;
 
-    const flip = s.face === "right" ? -1 : 1;
+    // The art faces right by default, so only flip when facing left
+    const flip =
+      s.state === "wallslide"
+        ? s.wallSide === "left"
+          ? -1 // face left into wall on left
+          : 1 // face right into wall on right
+        : s.face === "left"
+          ? -1
+          : 1;
+
     let sx = 1;
     let sy = 1;
     let rotation = 0;
@@ -109,8 +118,7 @@ export default function usePetEngine(petRef) {
       sx = 1 + 0.15 * p;
       sy = 1 - 0.15 * p;
     } else if (s.state === "wallslide") {
-      // Lean into the wall being slid down
-      rotation = s.wallSide === "left" ? 6 : -6;
+      rotation = 0; // the drawn pose already leans into the wall
     }
 
     sprite.style.transformOrigin = "bottom center";
@@ -157,6 +165,8 @@ export default function usePetEngine(petRef) {
   const wake = useCallback(() => {
     if (!sleeping.current) return;
     sleeping.current = false;
+    // Reset mood so the pet doesn't fall back into "sleep" after waking
+    mood.current = "idle";
     lock(650);
     setAnim("wake");
     later(() => {
@@ -166,6 +176,10 @@ export default function usePetEngine(petRef) {
   }, [later, setAnim]);
 
   const resetActivity = useCallback(() => {
+    // Any activity clears the sleepy/sleep mood, even if we weren't asleep yet
+    if (mood.current === "sleepy" || mood.current === "sleep") {
+      mood.current = "idle";
+    }
     clearTimeout(idleTimer.current);
     clearTimeout(sleepTimer.current);
     wake();
@@ -203,7 +217,7 @@ export default function usePetEngine(petRef) {
     const dy = event.clientY - cy;
     const dist = Math.sqrt(dx * dx + dy * dy);
 
-    // Facing is now driven only by walking in physicsState (see petPhysics.js)
+    // Facing is driven only by walking in physicsState, never by the mouse
 
     if (dist < s.width * 0.9) {
       mood.current = "curious";
@@ -212,7 +226,7 @@ export default function usePetEngine(petRef) {
     }
     if (mood.current === "curious") mood.current = "idle";
     setAnim(moodAnimation());
-  }, [resetActivity, setAnim, isLocked, moodAnimation]);
+  }, [resetActivity, setAnim, moodAnimation]);
 
   const poke = useCallback(() => {
     const el = petRef.current;
@@ -241,11 +255,11 @@ export default function usePetEngine(petRef) {
     if (s.state === "land") setAnim("land");
     else if (s.state === "rising") setAnim("jump");
     else if (s.state === "falling") setAnim("fall");
-    else if (s.state === "wallslide") setAnim("fall");
+    else if (s.state === "wallslide") setAnim("wallslide");
     else if (input.current?.get().crawling && s.grounded) setAnim("crawl");
     else if (s.vx !== 0) setAnim("walk");
     else if (s.grounded && !isLocked()) setAnim(moodAnimation());
-  }, [setAnim, isLocked, moodAnimation]);
+  }, [setAnim, moodAnimation]);
 
   useEffect(() => {
     const el = petRef.current;
@@ -312,14 +326,11 @@ export default function usePetEngine(petRef) {
       });
     };
 
-    const onDocKey = () => resetActivity();
-
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", collectObstacles, { passive: true });
     document.addEventListener("keydown", onDocKeyDown);
     document.addEventListener("keyup", onDocKeyUp);
     document.addEventListener("mousemove", onMouseMove, { passive: true });
-    document.addEventListener("keydown", onDocKey, { passive: true });
 
     speak("greeting");
     resetActivity();
@@ -360,23 +371,27 @@ export default function usePetEngine(petRef) {
           jumpReleased: rawInput.jumpReleased,
           crawling: rawInput.crawling || keys.current.has("ArrowDown"),
         };
+
+        // Compare against the previous physics state, not stale React values
+        const prev = physicsState.current;
         const { state: newState, events } = updatePet(
-          physicsState.current,
+          prev,
           mergedInput,
           FIXED_DT,
           worldRef.current,
         );
-        const prevPetState = physicsState.current?.state;
         physicsState.current = newState;
         groundedRef.current = newState.grounded;
-        if (newState.state !== prevPetState) {
-          setPetState(newState.state);
+
+        if (newState.state !== prev?.state) setPetState(newState.state);
+        if (newState.face !== prev?.face) setFaceState(newState.face);
+        if (newState.wallSide !== prev?.wallSide) {
+          setWallSide(newState.wallSide);
         }
-        if (newState.wallSide !== wallSide) setWallSide(newState.wallSide);
-        if (newState.wallGraceTimer !== wallGraceTimer) {
+        if (newState.wallGraceTimer !== prev?.wallGraceTimer) {
           setWallGraceTimer(newState.wallGraceTimer);
         }
-        if (newState.wallLockTimer !== wallLockTimer) {
+        if (newState.wallLockTimer !== prev?.wallLockTimer) {
           setWallLockTimer(newState.wallLockTimer);
         }
 
@@ -391,9 +406,6 @@ export default function usePetEngine(petRef) {
               jumpTimes.current = [];
               mood.current = "idle";
               speak("idle");
-              later(() => {
-                if (mood.current === "idle") mood.current = "idle";
-              }, 3000);
             }
           }
           if (event.type === "wallJump") {
@@ -426,7 +438,6 @@ export default function usePetEngine(petRef) {
       document.removeEventListener("keydown", onDocKeyDown);
       document.removeEventListener("keyup", onDocKeyUp);
       document.removeEventListener("mousemove", onMouseMove);
-      document.removeEventListener("keydown", onDocKey);
       if (rafId.current) cancelRaf(rafId.current);
       if (moveRaf.current) cancelRaf(moveRaf.current);
       timers.current.forEach(clearTimeout);
@@ -442,7 +453,8 @@ export default function usePetEngine(petRef) {
   const handlers = {
     onKeyDown(event) {
       const key = event.key;
-      // Feed the input module so physics can read jump/move/crawl state
+      // Feed the input module so physics can read jump/move/crawl state.
+      // Jumps come only from the physics loop, not from this handler.
       input.current?.onKeyDown(event);
       if (key === "ArrowLeft" || key === "ArrowRight" || key === "ArrowDown") {
         event.preventDefault();
@@ -451,7 +463,6 @@ export default function usePetEngine(petRef) {
       } else if (key === "ArrowUp" || key === " ") {
         event.preventDefault();
         resetActivity();
-        setAnim("jump");
       } else if (key === "Escape") {
         event.currentTarget.blur();
       }

@@ -127,10 +127,6 @@
   background-image: url("../assets/pet/clean/actions.png");
 }
 
-.pet[data-face="right"] .pet-sprite {
-  transform: scaleX(1);
-}
-
 /* Speech bubble */
 .pet-bubble {
   position: absolute;
@@ -176,6 +172,11 @@
 
 .pet-bubble--right::after {
   right: 18px;
+}
+
+.pet[data-sheet="wall"] .pet-sprite {
+  background-image: url("../assets/pet/clean/wall.png");
+  background-position: center;
 }
 
 @keyframes pet-bubble-in {
